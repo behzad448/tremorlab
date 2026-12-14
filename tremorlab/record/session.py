@@ -40,6 +40,7 @@ class SessionMeta:
     demux: str = ""
     port: str = ""
     nominal_hz: float = 100.0
+    t0_ns: int = 0  # host monotonic clock at session start (raw.idx uses the same clock)
     started: str = ""
     ended: str = ""
     app_version: str = __version__

@@ -26,6 +26,7 @@ class Task:
     duration_s: float
     analysis: str = "none"
     optional: bool = False
+    side: str = ""  # "left" | "right" | "": limb under test, where the task has one
 
 
 @dataclass
@@ -54,6 +55,9 @@ def parse(d: dict) -> Protocol:
         a = t.get("analysis", "none")
         if a not in ANALYSES:
             raise ValueError(f"task {t.get('name')}: unknown analysis {a!r}")
+        side = str(t.get("side", "")).lower()
+        if side not in ("", "left", "right"):
+            raise ValueError(f"task {t.get('name')}: side must be left or right, got {side!r}")
         tasks.append(
             Task(
                 t["name"],
@@ -61,6 +65,7 @@ def parse(d: dict) -> Protocol:
                 float(t["duration_s"]),
                 a,
                 bool(t.get("optional", False)),
+                side,
             )
         )
     if not tasks:

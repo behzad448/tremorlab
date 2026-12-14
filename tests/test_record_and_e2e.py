@@ -152,3 +152,69 @@ def test_pty_end_to_end(tmp_path):
         assert st.rate.rate() > 90
     m = analyze_session(d).metrics.set_index(["site", "metric"])["value"]
     assert m[("R wrist", "gyro_peak_hz")] == pytest.approx(5.0, abs=0.25)
+
+
+def test_interrupted_session_is_readable_and_recoverable(tmp_path):
+    from tremorlab.record.writer import SessionWriter, recover_session
+
+    proto = protocols.get("rest_only")
+    meta = SessionMeta("CRASH", proto.name, sensor_map=default_map())
+    d = tmp_path / "CRASH" / "x"
+    d.mkdir(parents=True)
+    w = SessionWriter(d, meta, t0_ns=0, flush_rows=600)
+    hub = StreamHub()
+    enc = FrameEncoder("quiet")
+    for k in range(250):
+        w.add(hub.feed(int(k * 1e7), enc.encode(k, k + 1)), "rest_seated")
+    # no close(): the process "died". Two full parts (1200 rows) are on disk, 300 rows lost.
+    assert not (d / "raw.parquet").exists()
+    df, _, _ = read_session(d)
+    assert len(df) == 1200
+    assert recover_session(d) == d / "raw.parquet"
+    assert len(read_session(d)[0]) == 1200 and not (d / "parts").exists()
+    assert recover_session(d) is None
+
+
+def test_redemux_from_raw_log(tmp_path):
+    from tremorlab.device.demux import SingleNodeDemux
+    from tremorlab.record.rawlog import read_raw, redemux_session
+
+    # Stream is type-offset tagged, but the session is recorded with the wrong demux.
+    proto = protocols.get("rest_only")
+    proto.tasks[0].duration_s = 10
+    enc = FrameEncoder("pd_rest_tremor", scheme="type_offset")
+    hub = StreamHub(SingleNodeDemux())
+    now = [0.0]
+    meta = SessionMeta("RD01", proto.name, sensor_map=default_map(), demux="single")
+    rec = Recording(tmp_path, meta, proto, clock=lambda: now[0], hub=hub)
+    t0 = rec.meta.t0_ns
+    k = 0
+    while not rec.done:
+        now[0] = k / 100.0
+        rec.pump(hub.feed(t0 + int(k * 1e7), enc.encode(k, k + 1)))
+        k += 1
+    d = rec.close()
+    assert set(read_session(d)[0]["sensor_id"]) == {1}  # wrong: everything lumped together
+    assert sum(len(c) for _, c in read_raw(d)) == (d / "raw.bin").stat().st_size
+    assert not hub.raw_sinks
+
+    out = redemux_session(d, "type_offset")
+    df, meta2, events = read_session(out)
+    assert set(df["sensor_id"]) == {1, 2, 3, 4, 5, 6}
+    assert meta2["demux"] == "type_offset" and d.name in meta2["notes"]
+    assert set(df["task"]) - {""} == {"rest_seated"}
+    assert (df["task"] == "rest_seated").mean() > 0.99
+    m = analyze_session(out).metrics.set_index(["site", "metric"])["value"]
+    assert m[("R wrist", "gyro_peak_hz")] == pytest.approx(5.0, abs=0.25)
+
+
+def test_tapping_analyses_only_the_tested_side(tmp_path):
+    proto = protocols.get("tapping")
+    assert [t.side for t in proto.tasks] == ["right", "left"]
+    d = _record_offline(tmp_path, "finger_tapping", proto, 15)
+    m = analyze_session(d).metrics
+    tap = m[m.metric == "tap_freq_hz"]
+    assert sorted(zip(tap.task, tap.site, strict=True)) == [
+        ("tapping_left", "L index"),
+        ("tapping_right", "R index"),
+    ]

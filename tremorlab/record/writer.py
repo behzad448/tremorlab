@@ -1,11 +1,17 @@
 """Parquet + JSON session writer and reader.
 
 raw.parquet is long format: sensor_id, site, host_ts_ns, t_s, task, ax..yaw.
-Rows are buffered and written in row groups so a crash loses at most one buffer.
+
+Crash safety: a Parquet file is unreadable until its footer is written, so during a
+recording each flush goes to its own complete file under ``parts/``. ``close`` merges
+the parts into ``raw.parquet``. If the app dies mid-session, ``read_session`` reads the
+parts directly and at most one buffer (about 10 s) is lost; ``recover_session`` writes
+the merged file.
 """
 
 from __future__ import annotations
 
+import contextlib
 import json
 from pathlib import Path
 
@@ -29,6 +35,49 @@ SCHEMA = pa.schema(
 )
 
 
+PARTS_DIR = "parts"
+
+
+def _read_parts(d: Path) -> pa.Table | None:
+    parts = sorted((d / PARTS_DIR).glob("part-*.parquet"))
+    tables = []
+    for p in parts:
+        try:
+            tables.append(pq.read_table(p))
+        except Exception:  # a part cut off by a crash; skip it
+            continue
+    if not tables:
+        return None
+    return pa.concat_tables(tables)
+
+
+def merge_parts(session_dir: Path | str) -> Path | None:
+    """Merge parts/ into raw.parquet. Parts are kept until the merged file is on disk."""
+    d = Path(session_dir)
+    table = _read_parts(d)
+    out = d / "raw.parquet"
+    if table is None:
+        if not out.exists():
+            pq.write_table(SCHEMA.empty_table(), out, compression="zstd")
+        return out
+    tmp = d / "raw.parquet.tmp"
+    pq.write_table(table, tmp, compression="zstd")
+    tmp.replace(out)
+    for p in (d / PARTS_DIR).glob("part-*.parquet"):
+        p.unlink()
+    with contextlib.suppress(OSError):
+        (d / PARTS_DIR).rmdir()
+    return out
+
+
+def recover_session(session_dir: Path | str) -> Path | None:
+    """Finish a session that was interrupted before ``close``."""
+    d = Path(session_dir)
+    if (d / "raw.parquet").exists() or not (d / PARTS_DIR).exists():
+        return None
+    return merge_parts(d)
+
+
 class SessionWriter:
     def __init__(
         self, session_dir: Path | str, meta: SessionMeta, t0_ns: int, flush_rows: int = 6000
@@ -40,7 +89,9 @@ class SessionWriter:
         self.rows: list[tuple] = []
         self.n_rows = 0
         self.events: list[dict] = []
-        self._pq = pq.ParquetWriter(self.dir / "raw.parquet", SCHEMA, compression="zstd")
+        self.parts_dir = self.dir / PARTS_DIR
+        self.parts_dir.mkdir(exist_ok=True)
+        self.n_parts = 0
         self._write_meta()
 
     def _write_meta(self):
@@ -72,14 +123,16 @@ class SessionWriter:
             return
         cols = list(zip(*self.rows, strict=True))
         arrays = [pa.array(c, type=f.type) for c, f in zip(cols, SCHEMA, strict=True)]
-        self._pq.write_table(pa.Table.from_arrays(arrays, schema=SCHEMA))
+        part = self.parts_dir / f"part-{self.n_parts:05d}.parquet"
+        pq.write_table(pa.Table.from_arrays(arrays, schema=SCHEMA), part, compression="zstd")
+        self.n_parts += 1
         self.n_rows += len(self.rows)
         self.rows.clear()
         (self.dir / "events.json").write_text(json.dumps(self.events, indent=2))
 
     def close(self, ended: str = "") -> Path:
         self.flush()
-        self._pq.close()
+        merge_parts(self.dir)
         self.meta.ended = ended
         self._write_meta()
         (self.dir / "events.json").write_text(json.dumps(self.events, indent=2))
@@ -88,7 +141,14 @@ class SessionWriter:
 
 def read_session(session_dir: Path | str) -> tuple[pd.DataFrame, dict, list[dict]]:
     d = Path(session_dir)
-    df = pq.read_table(d / "raw.parquet").to_pandas()
+    raw = d / "raw.parquet"
+    if raw.exists():
+        table = pq.read_table(raw)
+    else:  # interrupted session: read the parts as they are
+        table = _read_parts(d)
+        if table is None:
+            table = SCHEMA.empty_table()
+    df = table.to_pandas()
     meta = json.loads((d / "meta.json").read_text())
     ev_path = d / "events.json"
     events = json.loads(ev_path.read_text()) if ev_path.exists() else []

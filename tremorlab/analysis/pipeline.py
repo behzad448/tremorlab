@@ -84,6 +84,7 @@ def analyze_session(session_dir: Path | str) -> AnalysisResult:
     df, meta, events = read_session(d)
     fs = float(meta.get("nominal_hz", C.FS))
     task_kind = {t["name"]: t.get("analysis", "none") for t in meta.get("tasks", [])}
+    task_side = {t["name"]: t.get("side", "") for t in meta.get("tasks", [])}
     sites = {int(s): str(g["site"].iloc[0]) for s, g in df.groupby("sensor_id")}
     rows: list[dict] = []
     psd: dict = {}
@@ -172,8 +173,10 @@ def analyze_session(session_dir: Path | str) -> AnalysisResult:
                     )
                     add(task, kind, pair, "orthostatic_flag", float(flag))
         elif kind == "brady_tapping":
+            prefix = {"left": "L ", "right": "R "}.get(task_side.get(task, ""), "")
             for sid in sids:
-                if "index" in sites[sid] or "wrist" in sites[sid]:
+                hand = "index" in sites[sid] or "wrist" in sites[sid]
+                if hand and sites[sid].startswith(prefix):  # only the limb under test
                     for k, v in tapping_metrics(arrays[(task, sid)]["gyro"], fs).items():
                         add(task, kind, sid, k, v)
         elif kind == "gait":

@@ -17,7 +17,7 @@ tremorlab/
   ui/         main window, live tiles, PSD panel, session wizard, config, review view
   sim/        fake receiver (scenarios) served on a pty the real app opens as a port
   protocols/  built-in YAML protocols (copy, edit, point --protocol-dir at your folder)
-  cli.py      capture | analyze-capture | record | analyze | simulate | gui | ports
+  cli.py      capture | analyze-capture | record | analyze | redemux | recover | simulate | gui | ports
 ```
 
 The device, stream, record and analysis layers import without Qt and can be used from
@@ -125,6 +125,15 @@ From the WT901 family protocol (confirm against the WT9011DCL-RF datasheet):
 
 Output per session, append-only: `sessions/<id>/<YYYYmmdd_HHMMSS>/raw.parquet` (long format:
 sensor_id, site, host_ts_ns, t_s, task, ax..yaw), `meta.json`, `events.json`.
+
+Each session also keeps `raw.bin` + `raw.idx`: the bytes exactly as they came off the port,
+with a host timestamp per read chunk. Two uses:
+
+* Wrong demux: `tremorlab redemux sessions/<id>/<timestamp> --demux type_offset` rebuilds the
+  samples with another strategy into a sibling folder; the original is untouched.
+* Crash: while recording, data goes to `parts/part-NNNNN.parquet` (one complete file per
+  ~10 s) and is merged into `raw.parquet` on stop. An interrupted session still opens in
+  review and analysis; `tremorlab recover sessions/<id>/<timestamp>` writes the merged file.
 
 Headless: `tremorlab record --patient P001 --protocol tremor_battery`.
 

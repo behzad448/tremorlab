@@ -22,10 +22,12 @@ tasks:
     prompt: Touch your nose, then my finger, alternating, at a comfortable pace. Right hand.
     duration_s: 20
     analysis: tremor_kinetic
+    side: right
   - name: kinetic_finger_nose_left
     prompt: Same with the left hand.
     duration_s: 20
     analysis: tremor_kinetic
+    side: left
   - name: standing
     prompt: Stand still, feet together, arms at your sides.
     duration_s: 30
@@ -35,7 +37,9 @@ tasks:
     prompt: Tap right index finger on thumb as big and as fast as possible.
     duration_s: 15
     analysis: brady_tapping
+    side: right
   - name: tapping_left
     prompt: Same with the left hand.
     duration_s: 15
     analysis: brady_tapping
+    side: left

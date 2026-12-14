@@ -55,5 +55,17 @@ magnetometer frames are parsed but not analysed; no HDF5 export.
 
 ## 6. Tests and lint
 
-37 tests pass (`pytest`, incl. pty end-to-end and offscreen GUI), `ruff check` and
-`ruff format --check` clean.
+40 tests pass on Python 3.13 and 3.14 (`pytest`, incl. pty end-to-end and offscreen GUI),
+`ruff check` and `ruff format --check` clean. GitHub Actions runs lint, tests and the smoke
+test on Linux and macOS, Python 3.11 and 3.14.
+
+## 7. Changes after the rebuild (2026-12-14)
+
+* Crash-safe recording: data is written as complete part files and merged on stop. The
+  earlier single-file writer left an unreadable Parquet file if the app died mid-session.
+* Raw byte log per session (`raw.bin`, `raw.idx`) and `tremorlab redemux`, so a session
+  recorded with the wrong demux guess can be rebuilt instead of lost.
+* Tapping metrics only for the limb under test (`side:` in the protocol YAML).
+* GUI: baud selector in the toolbar; configuration writes run off the GUI thread (accel
+  zeroing used to freeze the window for about 3.5 s).
+* LICENSE (MIT), CI workflow.

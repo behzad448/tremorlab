@@ -81,10 +81,8 @@ def finger_tapping(t, node, rng):
     """3 Hz tapping on both index fingers; right hand amplitude decrements to 50%."""
     acc, gyro, angle = _base(t, rng, node)
     if node in (1, 2):
-        dur = max(t[-1], 1.0) if len(t) else 1.0
         tt = np.mod(t, 20.0)
         env = 1.0 - 0.5 * (tt / 20.0) if node == 2 else np.ones_like(t)
-        del dur
         gyro[:, 0] += 300.0 * env * np.sin(2 * np.pi * 3.0 * t)
         acc[:, 2] += 0.5 * env * np.sin(2 * np.pi * 3.0 * t)
     return acc, gyro, angle

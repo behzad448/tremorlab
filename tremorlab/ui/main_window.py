@@ -7,6 +7,7 @@ a slower timer so rendering cost never backs up the link.
 
 from __future__ import annotations
 
+import threading
 import time
 from pathlib import Path
 
@@ -38,6 +39,7 @@ from .tiles import WINDOW_S, PsdPanel, SensorTile
 DRAIN_INTERVAL_MS = 50
 PLOT_INTERVAL_MS = 100
 PSD_INTERVAL_MS = 1000
+BAUD_CHOICES = (115200, 230400, 460800, 921600)
 
 
 class ProtocolPanel(QWidget):
@@ -128,6 +130,15 @@ class MainWindow(QMainWindow):
         a = QAction("↻", self, triggered=lambda: self.refresh_ports(None))
         tb.addAction(a)
         tb.addWidget(self.sim_box)
+        self.baud_box = QComboBox()
+        for b in BAUD_CHOICES:
+            self.baud_box.addItem(str(b), b)
+        if self.baud_box.findData(self.baud) < 0:
+            self.baud_box.addItem(str(self.baud), self.baud)
+        self.baud_box.setCurrentIndex(self.baud_box.findData(self.baud))
+        self.baud_box.setToolTip("Serial baud. Six nodes at 100 Hz do not fit in 115200.")
+        tb.addWidget(QLabel(" Baud "))
+        tb.addWidget(self.baud_box)
         tb.addSeparator()
         self.a_stream = QAction("Start stream", self, triggered=self.toggle_stream)
         self.a_map = QAction("Sensor map…", self, triggered=self.edit_map)
@@ -179,6 +190,7 @@ class MainWindow(QMainWindow):
                         self, "Port", "No serial port selected. Pick one or choose a simulator."
                     )
                     return
+                self.baud = self.baud_box.currentData()
                 self.source = SerialReader(port, self.baud)
             self.hub = StreamHub(make_demux(self.demux_name))
             self.source.start()
@@ -289,25 +301,45 @@ class MainWindow(QMainWindow):
         node = d.node.currentData()
         addr = d.addressing.currentText()
         w = self.source.write
-        try:
-            if d.action == "rate":
-                cfg.set_rate(w, d.rate.currentData(), node, addr)
-                QTimer.singleShot(3000, lambda: self._verify_rate(node, d.rate.currentData()))
-            elif d.action == "content":
-                cfg.set_content(w, d.mask(), node, addr)
-            elif d.action == "zero":
-                cfg.zero_accel(w, node, addr)
-            elif d.action == "mag_start":
-                cfg.mag_calibration_start(w, node, addr)
-                QMessageBox.information(
-                    self,
-                    "Magnetometer",
-                    "Rotate the sensor slowly through all orientations, then choose 'End mag cal'.",
-                )
-            elif d.action == "mag_end":
-                cfg.mag_calibration_end(w, node, addr)
-        except Exception as e:
-            QMessageBox.critical(self, "Configure", str(e))
+        rate, mask, action = d.rate.currentData(), d.mask(), d.action
+        jobs = {
+            "rate": lambda: cfg.set_rate(w, rate, node, addr),
+            "content": lambda: cfg.set_content(w, mask, node, addr),
+            "zero": lambda: cfg.zero_accel(w, node, addr),
+            "mag_start": lambda: cfg.mag_calibration_start(w, node, addr),
+            "mag_end": lambda: cfg.mag_calibration_end(w, node, addr),
+        }
+
+        # The command sequences sleep between writes (3 s for accel zeroing). Run them off
+        # the GUI thread so the drain timer keeps emptying the serial queue meanwhile.
+        def work():
+            try:
+                jobs[action]()
+            except Exception as e:
+                self._cfg_error = str(e)
+
+        self._cfg_error = None
+        self._cfg_thread = threading.Thread(target=work, name="config", daemon=True)
+        self._cfg_thread.start()
+        self.statusBar().showMessage(f"Sending {action} command...")
+        self._cfg_poll(action, node, rate)
+
+    def _cfg_poll(self, action, node, rate):
+        if self._cfg_thread.is_alive():
+            QTimer.singleShot(100, lambda: self._cfg_poll(action, node, rate))
+            return
+        if self._cfg_error:
+            QMessageBox.critical(self, "Configure", self._cfg_error)
+            return
+        self.statusBar().showMessage(f"{action} command sent", 3000)
+        if action == "rate":
+            QTimer.singleShot(3000, lambda: self._verify_rate(node, rate))
+        elif action == "mag_start":
+            QMessageBox.information(
+                self,
+                "Magnetometer",
+                "Rotate the sensor slowly through all orientations, then choose 'End mag cal'.",
+            )
 
     def _verify_rate(self, node, target):
         rates = self.hub.rates() if self.hub else {}
@@ -361,7 +393,7 @@ class MainWindow(QMainWindow):
             self.hub.demux.name,
             str(self.port_box.currentData() or self.sim_box.currentData()),
         )
-        self.rec = Recording(self.sessions, meta, proto)
+        self.rec = Recording(self.sessions, meta, proto, hub=self.hub)
         self.a_rec.setText("Stop record")
         self._update_protocol()
 

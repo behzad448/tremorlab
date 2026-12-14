@@ -1,4 +1,5 @@
-"""Command line: capture | analyze-capture | record | analyze | simulate | gui | ports."""
+"""Command line: capture | analyze-capture | record | analyze | redemux | recover | simulate | gui
+| ports."""
 
 from __future__ import annotations
 
@@ -113,6 +114,22 @@ def cmd_analyze(args):
     _analyze(args.session, args.pdf, args.open)
 
 
+def cmd_redemux(args):
+    from .record.rawlog import redemux_session
+
+    out = redemux_session(args.session, args.demux)
+    print(f"re-demuxed session written: {out}")
+    if args.analyze:
+        _analyze(out, False, False)
+
+
+def cmd_recover(args):
+    from .record.writer import recover_session
+
+    out = recover_session(args.session)
+    print(f"recovered: {out}" if out else "nothing to recover (raw.parquet exists or no parts)")
+
+
 def cmd_simulate(args):
     from .sim.simulator import serve_pty
 
@@ -191,6 +208,16 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--pdf", action="store_true", help="also write report.pdf (needs weasyprint)")
     p.add_argument("--open", action="store_true", help="open the report in the browser")
     p.set_defaults(func=cmd_analyze)
+
+    p = sub.add_parser("redemux", help="rebuild a session from raw.bin with another demux")
+    p.add_argument("session")
+    p.add_argument("--demux", required=True, choices=sorted(DEMUXES))
+    p.add_argument("--analyze", action="store_true")
+    p.set_defaults(func=cmd_redemux)
+
+    p = sub.add_parser("recover", help="finish a session interrupted by a crash")
+    p.add_argument("session")
+    p.set_defaults(func=cmd_recover)
 
     p = sub.add_parser("simulate", help="serve a simulated receiver on a pty")
     p.add_argument("--scenario", default="pd_rest_tremor", choices=sorted(SCENARIOS))

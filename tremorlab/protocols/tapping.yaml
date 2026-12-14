@@ -6,7 +6,9 @@ tasks:
     prompt: Tap right index finger on thumb as big and as fast as possible.
     duration_s: 15
     analysis: brady_tapping
+    side: right
   - name: tapping_left
     prompt: Same with the left hand.
     duration_s: 15
     analysis: brady_tapping
+    side: left

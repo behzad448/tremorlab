@@ -38,6 +38,7 @@ class StreamHub:
         self.nodes: dict[int, NodeState] = {}
         self.dropped_frames = 0
         self.listeners = []  # callables(list[Sample])
+        self.raw_sinks = []  # callables(ts_ns, bytes): see record.rawlog
 
     def node(self, nid: int) -> NodeState:
         st = self.nodes.get(nid)
@@ -49,6 +50,8 @@ class StreamHub:
         return st
 
     def feed(self, ts_ns: int, data: bytes) -> list[Sample]:
+        for sink in self.raw_sinks:
+            sink(ts_ns, data)
         out: list[Sample] = []
         for fr in self.parser.feed(data, ts_ns):
             a = self.demux.assign(fr)
