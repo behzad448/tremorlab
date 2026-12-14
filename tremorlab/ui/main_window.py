@@ -80,6 +80,7 @@ class MainWindow(QMainWindow):
         self.protocol_dir = protocol_dir
         self.demux_name = demux
         self.source = None
+        self.source_label = ""  # what is actually streaming; stored in the session meta
         self.hub: StreamHub | None = None
         self.rec: Recording | None = None
         self.sensor_map: dict[str, str] = default_map()
@@ -181,6 +182,7 @@ class MainWindow(QMainWindow):
                 from ..sim.simulator import SimSource
 
                 self.source = SimSource(sim)
+                self.source_label = f"sim:{sim}"
             else:
                 from ..device.reader import SerialReader
 
@@ -192,6 +194,7 @@ class MainWindow(QMainWindow):
                     return
                 self.baud = self.baud_box.currentData()
                 self.source = SerialReader(port, self.baud)
+                self.source_label = port
             self.hub = StreamHub(make_demux(self.demux_name))
             self.source.start()
         except Exception as e:  # serial errors surface here
@@ -391,7 +394,7 @@ class MainWindow(QMainWindow):
             v["notes"],
             smap,
             self.hub.demux.name,
-            str(self.port_box.currentData() or self.sim_box.currentData()),
+            self.source_label,
         )
         self.rec = Recording(self.sessions, meta, proto, hub=self.hub)
         self.a_rec.setText("Stop record")
