@@ -1,0 +1,13 @@
+name: gait
+description: Straight walk with turns, then standing.
+sensor_template: default
+tasks:
+  - name: walk
+    prompt: Walk at your normal pace to the end of the hall, turn, and come back. Repeat.
+    duration_s: 60
+    analysis: gait
+  - name: standing
+    prompt: Stand still, feet together, arms at your sides.
+    duration_s: 30
+    analysis: tremor_orthostatic
+    optional: true

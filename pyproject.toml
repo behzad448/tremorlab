@@ -1,0 +1,47 @@
+[project]
+name = "tremorlab"
+version = "0.1.0"
+description = "Multi-IMU tremor and movement-disorder acquisition and analysis (WitMotion WT9011DCL-RF, macOS)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "pandas>=2.1",
+    "pyarrow>=14",
+    "pyserial>=3.5",
+    "PyYAML>=6.0",
+    "PySide6>=6.6",
+    "pyqtgraph>=0.13.3",
+    "jinja2>=3.1",
+    "matplotlib>=3.8",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.5", "pytest-timeout>=2.3"]
+hdf5 = ["h5py>=3.10"]
+
+[project.scripts]
+tremorlab = "tremorlab.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["tremorlab"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+exclude = ["sessions", ".venv", "build"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "N", "SIM"]
+ignore = ["N802", "N806", "N812", "N815", "B008"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+timeout = 120

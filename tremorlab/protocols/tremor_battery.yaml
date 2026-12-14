@@ -1,0 +1,41 @@
+name: tremor_battery
+description: Rest, postural, kinetic and orthostatic tremor plus finger tapping (about 5 min).
+sensor_template: default
+tasks:
+  - name: rest_seated
+    prompt: Sit with hands resting on thighs, relaxed. Eyes open.
+    duration_s: 30
+    analysis: tremor_rest
+  - name: rest_mental_load
+    prompt: Rest as before. Count backwards from 100 by sevens, aloud.
+    duration_s: 30
+    analysis: tremor_rest
+  - name: postural_outstretched
+    prompt: Hold both arms straight out in front, palms down, fingers spread.
+    duration_s: 30
+    analysis: tremor_postural
+  - name: postural_wingbeat
+    prompt: Elbows out to the side, fingertips pointing at each other under the nose.
+    duration_s: 30
+    analysis: tremor_postural
+  - name: kinetic_finger_nose
+    prompt: Touch your nose, then my finger, alternating, at a comfortable pace. Right hand.
+    duration_s: 20
+    analysis: tremor_kinetic
+  - name: kinetic_finger_nose_left
+    prompt: Same with the left hand.
+    duration_s: 20
+    analysis: tremor_kinetic
+  - name: standing
+    prompt: Stand still, feet together, arms at your sides.
+    duration_s: 30
+    analysis: tremor_orthostatic
+    optional: true
+  - name: tapping_right
+    prompt: Tap right index finger on thumb as big and as fast as possible.
+    duration_s: 15
+    analysis: brady_tapping
+  - name: tapping_left
+    prompt: Same with the left hand.
+    duration_s: 15
+    analysis: brady_tapping

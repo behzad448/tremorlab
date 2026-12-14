@@ -1,0 +1,90 @@
+"""Headless recorder: source -> hub -> runner -> writer. Same path the GUI uses."""
+
+from __future__ import annotations
+
+import time
+from datetime import datetime
+from pathlib import Path
+
+from ..stream.hub import StreamHub
+from .protocols import Protocol
+from .runner import ProtocolRunner
+from .session import SessionMeta, new_session_dir
+from .writer import SessionWriter
+
+
+class Recording:
+    """Owns runner + writer for one session. Call ``pump(samples)`` from the consumer loop."""
+
+    def __init__(
+        self, root: Path | str, meta: SessionMeta, protocol: Protocol, clock=time.monotonic
+    ):
+        self.dir = new_session_dir(root, meta.patient)
+        meta.started = datetime.now().isoformat(timespec="seconds")
+        meta.tasks = [t.__dict__ for t in protocol.tasks]
+        self.meta = meta
+        self.runner = ProtocolRunner(protocol, clock)
+        self.writer = SessionWriter(self.dir, meta, t0_ns=time.monotonic_ns())
+        self.writer.add_events(self.runner.start())
+
+    def pump(self, samples) -> list:
+        ev = self.runner.tick()
+        if ev:
+            self.writer.add_events(ev)
+        if samples:
+            self.writer.add(samples, self.runner.task_name())
+        return ev
+
+    def marker(self, label: str = ""):
+        e = self.runner.marker(label)
+        if e:
+            self.writer.add_events([e])
+        return e
+
+    def next_task(self):
+        ev = self.runner.next_task()
+        self.writer.add_events(ev)
+        return ev
+
+    @property
+    def done(self) -> bool:
+        return self.runner.done
+
+    def close(self) -> Path:
+        self.writer.add_events(self.runner.stop())
+        return self.writer.close(datetime.now().isoformat(timespec="seconds"))
+
+
+def record_headless(
+    source,
+    hub: StreamHub,
+    root,
+    meta: SessionMeta,
+    protocol: Protocol,
+    max_seconds: float | None = None,
+    poll_s: float = 0.05,
+    verbose=print,
+) -> Path:
+    source.start()
+    rec = Recording(root, meta, protocol)
+    t_start = time.monotonic()
+    last_task = None
+    try:
+        while not rec.done:
+            samples = hub.feed_many(source.drain())
+            rec.pump(samples)
+            if rec.runner.task_name() != last_task and not rec.done:
+                last_task = rec.runner.task_name()
+                if verbose:
+                    t = rec.runner.current
+                    verbose(
+                        f"[{rec.runner.elapsed():6.1f}s] {t.name} ({t.duration_s:.0f}s): {t.prompt}"
+                    )
+            if max_seconds is not None and time.monotonic() - t_start >= max_seconds:
+                break
+            time.sleep(poll_s)
+        rec.pump(hub.feed_many(source.drain()))
+    finally:
+        source.stop()
+        path = rec.close()
+    return path

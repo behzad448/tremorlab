@@ -1,0 +1,183 @@
+"""Session wizard, sensor map and device configuration dialogs."""
+
+from __future__ import annotations
+
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QFormLayout,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMessageBox,
+    QPlainTextEdit,
+    QPushButton,
+    QVBoxLayout,
+)
+
+from ..device import protocol as P
+from ..record import protocols
+from ..record.session import TEMPLATES, default_map, validate_pseudonym
+
+SITE_CHOICES = sorted({s for t in TEMPLATES.values() for s in t} | {"unused"})
+
+
+class SessionWizard(QDialog):
+    def __init__(self, parent=None, protocol_dir=None, last_patient: str = ""):
+        super().__init__(parent)
+        self.setWindowTitle("Start recording")
+        f = QFormLayout(self)
+        self.patient = QLineEdit(last_patient)
+        self.patient.setPlaceholderText("pseudonym only, e.g. P001")
+        self.med = QComboBox()
+        self.med.addItems(["NA", "ON", "OFF"])
+        self.dbs = QComboBox()
+        self.dbs.addItems(["NA", "on", "off"])
+        self.dbs_settings = QLineEdit()
+        self.dbs_settings.setPlaceholderText("contacts, amplitude, pulse width, frequency")
+        self.protocol = QComboBox()
+        self.protocol.addItems(list(protocols.available(protocol_dir)))
+        if self.protocol.findText("tremor_battery") >= 0:
+            self.protocol.setCurrentText("tremor_battery")
+        self.skip_optional = QCheckBox("skip optional tasks")
+        self.notes = QPlainTextEdit()
+        self.notes.setMaximumHeight(70)
+        f.addRow("Patient", self.patient)
+        f.addRow("Medication", self.med)
+        f.addRow("DBS", self.dbs)
+        f.addRow("DBS settings", self.dbs_settings)
+        f.addRow("Protocol", self.protocol)
+        f.addRow("", self.skip_optional)
+        f.addRow("Notes", self.notes)
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        bb.accepted.connect(self._ok)
+        bb.rejected.connect(self.reject)
+        f.addRow(bb)
+
+    def _ok(self):
+        try:
+            validate_pseudonym(self.patient.text().strip())
+        except ValueError as e:
+            QMessageBox.warning(self, "Patient", str(e))
+            return
+        self.accept()
+
+    def values(self) -> dict:
+        return {
+            "patient": self.patient.text().strip(),
+            "medication": self.med.currentText(),
+            "dbs": self.dbs.currentText(),
+            "dbs_settings": self.dbs_settings.text(),
+            "protocol": self.protocol.currentText(),
+            "skip_optional": self.skip_optional.isChecked(),
+            "notes": self.notes.toPlainText(),
+        }
+
+
+class SensorMapDialog(QDialog):
+    """Assign each detected node ID to a body site. Move one sensor at a time to confirm."""
+
+    def __init__(self, nodes, current: dict[str, str], parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Sensor map")
+        v = QVBoxLayout(self)
+        v.addWidget(
+            QLabel("Move one sensor at a time and watch the live tiles to confirm the mapping.")
+        )
+        h = QHBoxLayout()
+        for name in TEMPLATES:
+            b = QPushButton(f"template: {name}")
+            b.clicked.connect(lambda _=False, n=name: self._template(n))
+            h.addWidget(b)
+        v.addLayout(h)
+        self.form = QFormLayout()
+        self.combos: dict[int, QComboBox] = {}
+        for n in sorted(nodes):
+            c = QComboBox()
+            c.setEditable(True)
+            c.addItems(SITE_CHOICES)
+            c.setCurrentText(current.get(str(n), f"node {n}"))
+            self.combos[n] = c
+            self.form.addRow(f"ID {n} (0x{n:02x})", c)
+        v.addLayout(self.form)
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        bb.accepted.connect(self.accept)
+        bb.rejected.connect(self.reject)
+        v.addWidget(bb)
+
+    def _template(self, name):
+        m = default_map(name, sorted(self.combos))
+        for n, c in self.combos.items():
+            c.setCurrentText(m[str(n)])
+
+    def mapping(self) -> dict[str, str]:
+        return {str(n): c.currentText() for n, c in self.combos.items()}
+
+
+class ConfigDialog(QDialog):
+    """Rate, content mask, accel zeroing and magnetometer calibration. Writes are unverified
+    on hardware; each is unlock -> write -> save and is checked by the observed rate."""
+
+    def __init__(self, nodes, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Configure sensors")
+        f = QFormLayout(self)
+        self.node = QComboBox()
+        self.node.addItem("all (broadcast)", None)
+        for n in sorted(nodes):
+            self.node.addItem(f"ID {n}", n)
+        self.addressing = QComboBox()
+        self.addressing.addItems(["broadcast", "prefix"])
+        self.rate = QComboBox()
+        for r in (10, 20, 50, 100, 200):
+            self.rate.addItem(f"{r} Hz", r)
+        self.rate.setCurrentText("100 Hz")
+        self.c_acc = QCheckBox("accel")
+        self.c_gyro = QCheckBox("gyro")
+        self.c_ang = QCheckBox("angle")
+        self.c_mag = QCheckBox("mag")
+        self.c_quat = QCheckBox("quaternion")
+        for c in (self.c_acc, self.c_gyro, self.c_ang):
+            c.setChecked(True)
+        row = QHBoxLayout()
+        for c in (self.c_acc, self.c_gyro, self.c_ang, self.c_mag, self.c_quat):
+            row.addWidget(c)
+        f.addRow("Target", self.node)
+        f.addRow("Addressing (guess)", self.addressing)
+        f.addRow("Output rate", self.rate)
+        f.addRow("Content", row)
+        self.action = None
+        buttons = QHBoxLayout()
+        for label, act in (
+            ("Apply rate", "rate"),
+            ("Apply content", "content"),
+            ("Zero accel (flat, still)", "zero"),
+            ("Start mag cal", "mag_start"),
+            ("End mag cal", "mag_end"),
+        ):
+            b = QPushButton(label)
+            b.clicked.connect(lambda _=False, a=act: self._go(a))
+            buttons.addWidget(b)
+        f.addRow(buttons)
+        close = QDialogButtonBox(QDialogButtonBox.Close)
+        close.rejected.connect(self.reject)
+        f.addRow(close)
+
+    def _go(self, act):
+        self.action = act
+        self.accept()
+
+    def mask(self) -> int:
+        m = 0
+        for c, bit in (
+            (self.c_acc, P.RSW_ACC),
+            (self.c_gyro, P.RSW_GYRO),
+            (self.c_ang, P.RSW_ANGLE),
+            (self.c_mag, P.RSW_MAG),
+            (self.c_quat, P.RSW_QUAT),
+        ):
+            if c.isChecked():
+                m |= bit
+        return m

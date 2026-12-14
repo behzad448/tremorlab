@@ -1,0 +1,165 @@
+# tremorlab
+
+Multi-IMU tremor and movement-disorder acquisition and analysis for macOS (Apple Silicon),
+Python 3.11+, PySide6 + pyqtgraph. Six WitMotion WT9011DCL-RF wireless 9-axis IMUs stream
+through one WitMotion USB RF receiver (CH340 USB-UART, 2.4 GHz RF, not BLE). The app streams
+them live, records protocol-driven sessions to Parquet, and computes tremor, bradykinesia,
+gait and inter-limb coherence metrics with an HTML report and a tidy CSV.
+
+Everything is local. No cloud, no telemetry.
+
+```
+tremorlab/
+  device/     port discovery, frame parser, pluggable demux, command writer, raw capture tool
+  stream/     per-sensor ring buffers, rate estimator, gap/drop detector
+  record/     session model, YAML task protocols, protocol runner, Parquet + JSON writers
+  analysis/   preprocessing, spectral, tremor, bradykinesia, gait, coherence, report
+  ui/         main window, live tiles, PSD panel, session wizard, config, review view
+  sim/        fake receiver (scenarios) served on a pty the real app opens as a port
+  protocols/  built-in YAML protocols (copy, edit, point --protocol-dir at your folder)
+  cli.py      capture | analyze-capture | record | analyze | simulate | gui | ports
+```
+
+The device, stream, record and analysis layers import without Qt and can be used from
+notebooks.
+
+## Install (macOS)
+
+```bash
+cd tremorlab
+uv sync --extra dev            # or: python3.11 -m venv .venv && . .venv/bin/activate && pip install -e ".[dev]"
+uv run tremorlab --version
+```
+
+PyCharm: open the folder, set the interpreter to `.venv`, and use the run configurations in
+`.run/` (GUI on simulator, GUI on hardware, raw capture, smoke, pytest).
+
+CH340 driver: macOS 10.14+ ships one. Do not install third-party CH340 kexts. The receiver
+shows up as `/dev/cu.wchusbserial*` or `/dev/cu.usbserial-*` (VID 0x1A86, PID 0x7523).
+
+```bash
+tremorlab ports                # lists candidates, CH340 first
+```
+
+## Quick start without hardware
+
+```bash
+make smoke                                     # 20 s simulated session, asserts 6 ids >= 95 Hz, 5 Hz peak, amplitude
+tremorlab gui --simulate pd_rest_tremor        # live view on the built-in simulator
+tremorlab simulate --scenario et_postural      # serve a pty, then: tremorlab gui --port /dev/ttys0xx
+tremorlab analyze sessions/<id>/<timestamp>    # report.html + metrics.csv
+```
+
+Scenarios: `quiet`, `pd_rest_tremor` (5 Hz, R wrist), `et_postural` (7 Hz bilateral),
+`orthostatic` (15 Hz both ankles, coherent), `finger_tapping` (3 Hz with decrement on the right), `gait` (0.9 Hz stride, turns every 20 s),
+`dropped_frames`, `bad_checksums`.
+
+## First milestone: raw capture and frame-structure analysis
+
+How the RF receiver tags frames with the originating sensor is **unverified**. Do this before
+trusting any multi-sensor data:
+
+```bash
+tremorlab capture --raw --seconds 10            # -> captures/capture.bin, .hex, .analysis.json
+tremorlab analyze-capture captures/capture.bin  # re-run the analysis on an existing capture
+```
+
+The analysis reports: byte counts, frame counts, checksum failures, the histogram of unparsed
+bytes between consecutive frames, the distribution of the byte immediately preceding each
+`0x55` header, per-prefix accel-frame rates, and a suggested demux strategy. Rules:
+
+* mostly one byte between frames with 2..32 distinct values -> `prefix_id` (device-ID byte)
+* many frames with non-standard type bytes -> `type_offset` (per-node type blocks)
+* back-to-back standard frames, no ID -> ambiguous: single node, or untagged round-robin.
+  Repeat with one node powered, then two, and compare rates.
+
+Then fix the demux:
+
+1. `tremorlab/device/demux.py`: set `DEFAULT_DEMUX`, or adjust `PrefixIdDemux(valid_ids=...)`,
+   `TypeOffsetDemux(stride=..., n_nodes=...)`. The parser's `known_types` must include any
+   extended type bytes for a type-offset scheme.
+2. Confirm ID-to-node mapping by moving one sensor at a time and watching the live tiles.
+3. `tremorlab/device/config.py`: `DEFAULT_ADDRESSING` decides how a configuration command is
+   routed to one node (`broadcast` vs `prefix`). Also unverified.
+4. If the receiver uses the 20-byte `0x61` combined frame, nothing changes: the parser accepts
+   it and the demux assembles it.
+
+If the capture is ambiguous, stop and look at the `.hex` log by hand before building further.
+
+## Bandwidth warning (verify on hardware)
+
+At 115200 baud a UART carries about 11.5 kB/s. Six nodes at 100 Hz with three standard
+11-byte frames per sample (plus one ID byte) is 6 x 100 x 34 = 20.4 kB/s; with the 20-byte
+combined frame it is 12.6 kB/s. Both exceed 115200 baud. Either the receiver runs at a higher
+baud (`--baud 230400`, `460800`, `921600`), or it aggregates differently, or the vendor's
+"100 Hz x 6 nodes" figure is not sustainable over this link. The capture analysis prints the
+measured per-prefix rate; if it is well under 100 Hz with 6 nodes on, try a higher baud first.
+
+## Protocol facts the code relies on
+
+From the WT901 family protocol (confirm against the WT9011DCL-RF datasheet):
+
+* Output frame: `0x55, type, 8 data bytes (4 x int16 LE), checksum`; checksum is the low byte
+  of the sum of the first 10 bytes. Types `0x51` accel, `0x52` gyro, `0x53` angle, `0x54` mag,
+  `0x59` quaternion; some firmware emits a 20-byte `0x61` combined frame without checksum.
+* Scaling: accel raw/32768 x 16 g, gyro raw/32768 x 2000 deg/s, angle raw/32768 x 180 deg.
+* Commands `FF AA reg valL valH`; unlock `FF AA 69 88 B5`, save `FF AA 00 00 00`, rate register
+  `0x03` (`0x09` = 100 Hz, `0x0B` = 200 Hz), content mask `0x02`, calibration `0x01`.
+
+`tremorlab/device/protocol.py` holds all of this in one place.
+
+## Running a session
+
+1. `tremorlab gui` (or `--port /dev/cu.wchusbserialXXXX`). Start stream.
+2. Sensor map: assign each detected ID to a site. Default template: L wrist, R wrist,
+   L ankle, R ankle, sternum, head; tapping template uses L/R index finger. Saved per patient
+   under `sessions/<patient>/sensor_map.json`.
+3. Configure (optional): rate, content mask, accel zeroing, magnetometer calibration. Every
+   write is unlock, write, save, then verified by the observed rate.
+4. Start record: patient pseudonym (no PHI), medication ON/OFF/NA, DBS on/off/NA plus free-text
+   settings, protocol, notes. The protocol panel shows the prompt and countdown; `N` skips to
+   the next task, `M` or `Space` drops a marker.
+5. Review: open any session, browse task x sensor traces and PSD, run analysis, write the
+   report (`report.html` + `metrics.csv`, PDF via the browser's print dialog or `--pdf` with
+   `weasyprint` installed).
+
+Output per session, append-only: `sessions/<id>/<YYYYmmdd_HHMMSS>/raw.parquet` (long format:
+sensor_id, site, host_ts_ns, t_s, task, ax..yaw), `meta.json`, `events.json`.
+
+Headless: `tremorlab record --patient P001 --protocol tremor_battery`.
+
+Protocols are YAML (`tremorlab/protocols/*.yaml`); copy one to your own folder and pass
+`--protocol-dir`. Each task carries `analysis: tremor_rest | tremor_postural | tremor_kinetic |
+tremor_orthostatic | brady_tapping | gait`, which selects the metric set.
+
+## Analysis
+
+* Resample to a uniform 100 Hz grid from host timestamps (bursts of frames that arrived in one
+  serial chunk are spread back at the nominal period; gaps > 3 periods are flagged).
+* Accel: 4th-order Butterworth high-pass 0.5 Hz, zero-phase, then 1 to 20 Hz band-pass. Gyro:
+  detrend, 1 to 20 Hz band-pass. Principal axis by SVD.
+* Tremor per task and sensor: Welch (2 s Hann, 50% overlap), dominant peak in 3 to 12 Hz with
+  parabolic refinement, half width, peak +/-1 Hz power ratio, band-limited gyro and accel RMS
+  (and logs), tremor stability index (SD of Hilbert instantaneous frequency), spectral entropy,
+  dyskinesia indicator (1 to 3 Hz power and entropy over rolling 5 s windows), re-emergent
+  latency (rest-derived threshold, causal filtering), inter-limb coherence and phase at the
+  peak for homologous pairs, orthostatic flag (coherent 13 to 18 Hz in both ankles).
+* Bradykinesia from gyro: cycles on the principal axis, tap frequency, integrated angular
+  excursion per cycle, decrement slope and first/last-third ratio, interval CV, halts, peak
+  velocity.
+* Gait: swing peaks from ankle gyro, cadence, stride-time CV, L/R step-time asymmetry, turns
+  from trunk yaw rate, arm-swing asymmetry.
+
+Thresholds live in `tremorlab/analysis/constants.py` as named placeholders. They cite nothing
+on purpose; set them from your own reference data.
+
+## Tests
+
+```bash
+make test     # pytest: parser/resync/checksum, demux schemes, scaling, resampler, Welch peak
+              # and amplitude on synthetic sinusoids, tapping detector, gait, coherence,
+              # writer/reader round trip, pty end-to-end with the planted 5 Hz tremor
+make lint     # ruff
+make smoke    # simulator + headless recorder 20 s, six IDs >= 95 Hz, 5 Hz within 0.25 Hz,
+              # amplitude within 10%
+```

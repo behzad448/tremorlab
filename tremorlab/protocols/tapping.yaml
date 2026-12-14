@@ -1,0 +1,12 @@
+name: tapping
+description: Finger tapping, both hands (sensors on index fingers).
+sensor_template: tapping
+tasks:
+  - name: tapping_right
+    prompt: Tap right index finger on thumb as big and as fast as possible.
+    duration_s: 15
+    analysis: brady_tapping
+  - name: tapping_left
+    prompt: Same with the left hand.
+    duration_s: 15
+    analysis: brady_tapping

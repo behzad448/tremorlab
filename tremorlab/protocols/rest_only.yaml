@@ -1,0 +1,8 @@
+name: rest_only
+description: Single 30 s rest tremor task (quick check).
+sensor_template: default
+tasks:
+  - name: rest_seated
+    prompt: Sit with hands resting on thighs, relaxed.
+    duration_s: 30
+    analysis: tremor_rest
