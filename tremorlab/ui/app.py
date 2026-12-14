@@ -6,10 +6,8 @@ import sys
 
 
 def run(args) -> int:
-    import pyqtgraph as pg
     from PySide6.QtWidgets import QApplication
 
-    pg.setConfigOptions(antialias=False, background="w", foreground="k")
     app = QApplication.instance() or QApplication(sys.argv[:1])
     app.setApplicationName("tremorlab")
     from .main_window import MainWindow

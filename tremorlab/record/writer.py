@@ -167,6 +167,48 @@ def task_windows(events: list[dict]) -> list[tuple[str, float, float]]:
     return out
 
 
+def epoch_qc_state(events: list[dict]) -> dict[tuple[str, float], dict]:
+    """Latest QC decision per epoch, keyed by (task, epoch start)."""
+    out = {}
+    for e in events:
+        if e["kind"] == "epoch_qc" and e.get("data"):
+            out[(e["task"], round(e["data"]["epoch_t0"], 3))] = e["data"]
+    return out
+
+
+def apply_qc(df: pd.DataFrame, events: list[dict]):
+    """Drop rejected epochs and trimmed margins from analysis.
+
+    Returns (df, windows): rows outside the accepted span get an empty task label, and
+    ``windows`` lists the accepted (task, t_start, t_end) spans.
+    """
+    state = epoch_qc_state(events)
+    df = df.copy()
+    t = df["t_s"].to_numpy()
+    blank = np.zeros(len(df), dtype=bool)
+    windows = []
+    for task, a, b in task_windows(events):
+        st = state.get((task, round(a, 3)))
+        lo, hi = a, b
+        if st and st["status"] == "reject":
+            lo = hi = b
+        elif st and st.get("trim"):
+            lo, hi = max(a, st["trim"][0]), min(b, st["trim"][1])
+        blank |= (t >= a) & (t < b) & ~((t >= lo) & (t < hi))
+        if hi > lo:
+            windows.append((task, lo, hi))
+    df.loc[blank, "task"] = ""
+    return df, windows
+
+
+def append_events(session_dir: Path | str, events) -> None:
+    """Add events (e.g. a QC decision made in review) to a finished session."""
+    p = Path(session_dir) / "events.json"
+    cur = json.loads(p.read_text()) if p.exists() else []
+    cur += [e.as_dict() if hasattr(e, "as_dict") else e for e in events]
+    p.write_text(json.dumps(cur, indent=2))
+
+
 def sensor_frame(df: pd.DataFrame, sensor_id: int, task: str | None = None) -> pd.DataFrame:
     m = df["sensor_id"] == sensor_id
     if task is not None:

@@ -69,3 +69,16 @@ test on Linux and macOS, Python 3.11 and 3.14.
 * GUI: baud selector in the toolbar; configuration writes run off the GUI thread (accel
   zeroing used to freeze the window for about 3.5 s).
 * LICENSE (MIT), CI workflow.
+
+## 8. GUI redesign (2026-12-14)
+
+Main window rebuilt after the "MD Neurophys Recorder" mockup (six-IMU variant): dark theme,
+conditions list with Done/Running/Queued, task header with timer and Repeat / Skip / Reject
+epoch, epoch strip, per-channel ACC and GYRO traces, condition comparison table with CSV
+export, power spectrum (ACC or gyro), stat tiles, peak frequency by condition, epoch QC
+(Accept / Reject / Trim / note). QC decisions are `epoch_qc` events honoured by the analysis.
+Differences from the mockup: no pause (the button starts and stops the protocol); "Dominant
+axis" is the sensor-frame gyro axis, not pronation-supination or flexion-extension, which
+would need a sensor-to-segment calibration; "Shift vs rest" replaces "Shift with load".
+Simulator fix: noise no longer restarts with every chunk (it showed as periodic spikes).
+Checked offscreen on the simulator only (40 tests); not yet seen on a Mac display.
