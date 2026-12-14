@@ -7,6 +7,9 @@ Output frame (11 bytes): 0x55, type, 8 data bytes (4 x int16 little endian), che
 Checksum is the low byte of the sum of the first 10 bytes.
 Some firmware emits a 20-byte combined frame of type 0x61 (no checksum):
 0x55 0x61 ax ay az gx gy gz roll pitch yaw (9 x int16 LE).
+The nRF52 USB receiver emits 29-byte records instead (layout inferred from captures, no
+vendor document): 0x55 0x61 acc gyro mag angle (12 x int16 LE), one unidentified byte that
+drifts slowly (signal strength?), and two tag bytes that were 01 01 on every sensor seen.
 """
 
 from __future__ import annotations
@@ -16,6 +19,8 @@ import struct
 HEADER = 0x55
 FRAME_LEN = 11
 COMBINED_LEN = 20
+NRF52_RECORD_LEN = 29
+MAX_NODE_ID = 32  # the vendor lists up to 32 sensors per receiver
 
 T_TIME = 0x50
 T_ACC = 0x51
@@ -35,6 +40,9 @@ INT16_FULL = 32768.0
 DEFAULT_BAUD = 115200
 CH340_VID = 0x1A86
 CH340_PID = 0x7523
+# Nordic nRF52 native-USB receiver ("nRF52 USB CDC BLE Demo"), seen on hardware 2026-12-13.
+NRF52_VID = 0x1915
+NRF52_PID = 0x521A
 
 # Commands: FF AA reg valL valH
 CMD_PREFIX = b"\xff\xaa"

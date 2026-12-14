@@ -19,13 +19,13 @@ def _source(args):
         from .sim.simulator import SimSource
 
         return SimSource(args.simulate, scheme=getattr(args, "sim_scheme", "prefix_id"))
-    from .device.ports import best_port
+    from .device.ports import best_port, reopen_after
     from .device.reader import SerialReader
 
     port = args.port or best_port()
     if not port:
         sys.exit("no serial port found; pass --port or use --simulate <scenario>")
-    return SerialReader(port, args.baud)
+    return SerialReader(port, args.baud, reopen_after(port))
 
 
 def cmd_ports(args):
@@ -35,9 +35,8 @@ def cmd_ports(args):
     if not ports:
         print("no serial ports found")
     for p in ports:
-        tag = "CH340" if p.is_ch340 else ""
         vid = f"{p.vid:04x}:{p.pid:04x}" if p.vid is not None else "-"
-        print(f"{p.device:40s} {vid:10s} {tag:6s} {p.description}")
+        print(f"{p.device:40s} {vid:10s} {p.receiver:6s} {p.description}")
 
 
 def cmd_capture(args):
@@ -65,6 +64,7 @@ def cmd_analyze_capture(args):
 
 def cmd_record(args):
     from .device.demux import make_demux
+    from .device.ports import demux_for_port
     from .record import protocols
     from .record.recorder import record_headless
     from .record.session import SessionMeta, default_map, load_sensor_map, validate_pseudonym
@@ -74,8 +74,9 @@ def cmd_record(args):
     proto = protocols.get(args.protocol, args.protocol_dir)
     if args.skip_optional:
         proto = proto.without_optional()
+    src = _source(args)
+    demux = make_demux(args.demux or demux_for_port(getattr(src, "port", None)))
     smap = load_sensor_map(Path(args.sessions), args.patient) or default_map(proto.sensor_template)
-    demux = make_demux(args.demux)
     meta = SessionMeta(
         args.patient,
         proto.name,
@@ -85,9 +86,8 @@ def cmd_record(args):
         args.notes,
         smap,
         demux.name,
-        args.port or (f"sim:{args.simulate}" if args.simulate else ""),
+        f"sim:{args.simulate}" if args.simulate else src.port,
     )
-    src = _source(args)
     hub = StreamHub(demux)
     print(f"protocol {proto.name}: {len(proto.tasks)} tasks, {proto.total_s:.0f} s")
     path = record_headless(src, hub, args.sessions, meta, proto, max_seconds=args.max_seconds)
@@ -148,7 +148,7 @@ def cmd_gui(args):
 
 
 def build_parser() -> argparse.ArgumentParser:
-    from .device.demux import DEFAULT_DEMUX, DEMUXES
+    from .device.demux import DEMUXES
     from .sim.scenarios import SCENARIOS
 
     ap = argparse.ArgumentParser(prog="tremorlab", description=__doc__)
@@ -165,7 +165,7 @@ def build_parser() -> argparse.ArgumentParser:
             help="use the built-in simulator instead of a port",
         )
 
-    p = sub.add_parser("ports", help="list serial ports, CH340 first")
+    p = sub.add_parser("ports", help="list serial ports, known receivers first")
     p.set_defaults(func=cmd_ports)
 
     p = sub.add_parser("capture", help="raw capture + frame-structure analysis")
@@ -198,7 +198,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--dbs-settings", default="")
     p.add_argument("--notes", default="")
     p.add_argument("--skip-optional", action="store_true")
-    p.add_argument("--demux", default=DEFAULT_DEMUX, choices=sorted(DEMUXES))
+    p.add_argument("--demux", choices=sorted(DEMUXES), help="default: chosen from the receiver")
     p.add_argument("--max-seconds", type=float)
     p.add_argument("--analyze", action="store_true", help="run the analysis when done")
     p.set_defaults(func=cmd_record)
@@ -233,7 +233,7 @@ def build_parser() -> argparse.ArgumentParser:
     port_args(p)
     p.add_argument("--sessions", default="sessions")
     p.add_argument("--protocol-dir")
-    p.add_argument("--demux", default=DEFAULT_DEMUX, choices=sorted(DEMUXES))
+    p.add_argument("--demux", choices=sorted(DEMUXES), help="default: chosen from the receiver")
     p.set_defaults(func=cmd_gui)
     return ap
 

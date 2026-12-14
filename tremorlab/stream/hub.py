@@ -30,7 +30,9 @@ class StreamHub:
     ):
         self.demux = demux or make_demux()
         self.parser = FrameParser(
-            known_types=self.demux.known_types, expected_prefix=self.demux.expected_prefix
+            known_types=self.demux.known_types,
+            expected_prefix=self.demux.expected_prefix,
+            combined_len=self.demux.combined_len,
         )
         self.asm = SampleAssembler()
         self.capacity = capacity

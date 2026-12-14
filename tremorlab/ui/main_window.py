@@ -28,7 +28,7 @@ from PySide6.QtWidgets import (
 
 from ..device import config as cfg
 from ..device.demux import make_demux
-from ..device.ports import list_ports
+from ..device.ports import demux_for_port, list_ports, reopen_after
 from ..record import protocols
 from ..record.recorder import Recording
 from ..record.session import SessionMeta, default_map, load_sensor_map, save_sensor_map
@@ -162,7 +162,9 @@ class MainWindow(QMainWindow):
     def refresh_ports(self, prefer):
         self.port_box.clear()
         for p in list_ports():
-            self.port_box.addItem(f"{p.device}{'  (CH340)' if p.is_ch340 else ''}", p.device)
+            self.port_box.addItem(
+                f"{p.device}{f'  ({p.receiver})' if p.receiver else ''}", p.device
+            )
         if prefer:
             if self.port_box.findData(prefer) < 0:
                 self.port_box.addItem(prefer, prefer)
@@ -193,9 +195,10 @@ class MainWindow(QMainWindow):
                     )
                     return
                 self.baud = self.baud_box.currentData()
-                self.source = SerialReader(port, self.baud)
+                self.source = SerialReader(port, self.baud, reopen_after(port))
                 self.source_label = port
-            self.hub = StreamHub(make_demux(self.demux_name))
+            demux = self.demux_name or (None if sim else demux_for_port(self.source_label))
+            self.hub = StreamHub(make_demux(demux))
             self.source.start()
         except Exception as e:  # serial errors surface here
             self.source = None
@@ -265,6 +268,7 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(
             f"bytes {ps.bytes_in}  frames {ps.frames}  checksum fail {ps.checksum_fail}  "
             f"unparsed {ps.skipped}  dropped {self.hub.dropped_frames}"
+            + (f"  reconnects {n}" if (n := getattr(self.source, "reopens", 0)) else "")
             + (f"  REC {self.rec.dir}" if self.rec else "")
         )
 

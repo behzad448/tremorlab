@@ -17,6 +17,7 @@ class Demux:
     name = "base"
     expected_prefix = 0
     known_types: frozenset[int] = P.STANDARD_TYPES
+    combined_len = P.COMBINED_LEN
 
     def assign(self, frame: Frame) -> tuple[int, int] | None:
         """Return (node_id, base_type) or None to drop the frame."""
@@ -101,7 +102,27 @@ class SingleNodeDemux(Demux):
         return self.node_id, frame.ftype
 
 
+class Nrf52Demux(Demux):
+    """29-byte records from the nRF52 USB receiver; the last two bytes are the tag.
+
+    Which tag byte is the sensor ID is unknown: both read 1 on the two sensors tested, so
+    those two CANNOT be told apart and land on one node. Any difference in either byte gives
+    a separate node, so sensors with distinct IDs are never merged.
+    """
+
+    name = "nrf52"
+    known_types = frozenset()
+    combined_len = P.NRF52_RECORD_LEN
+
+    def assign(self, frame: Frame):
+        lo, hi = frame.data[-2:]
+        if not (1 <= lo <= P.MAX_NODE_ID and 1 <= hi <= P.MAX_NODE_ID):
+            return None  # corrupt record
+        return (lo if hi == 1 else hi * 256 + lo), frame.ftype
+
+
 DEMUXES = {
+    "nrf52": Nrf52Demux,
     "prefix_id": PrefixIdDemux,
     "type_offset": TypeOffsetDemux,
     "round_robin": RoundRobinDemux,
@@ -141,7 +162,11 @@ class SampleAssembler:
         if btype == P.T_COMBINED:
             import struct
 
-            v = struct.unpack("<9h", frame.data)
+            if len(frame.data) == P.NRF52_RECORD_LEN - 2:  # magnetometer sits before the angles
+                v = struct.unpack_from("<12h", frame.data)
+                v = v[:6] + v[9:]
+            else:
+                v = struct.unpack("<9h", frame.data)
             return Sample(
                 node, frame.ts_ns, P.scale_acc(v[0:3]), P.scale_gyro(v[3:6]), P.scale_angle(v[6:9])
             )

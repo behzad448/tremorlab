@@ -74,7 +74,10 @@ def analyze_bytes(data: bytes, duration_s: float | None = None, max_ids: int = 3
     suggestion = "ambiguous"
     reason = ""
     n_loose = max(1, len(loose_frames))
-    if nonstd / n_loose > 0.3:
+    if n_comb and gap_hist.get(P.NRF52_RECORD_LEN - P.COMBINED_LEN, 0) / total_gaps > 0.8:
+        suggestion = "nrf52"
+        reason = "29-byte 0x61 records from the nRF52 USB receiver"
+    elif nonstd / n_loose > 0.3:
         suggestion = "type_offset"
         reason = f"{nonstd} of {len(loose_frames)} checksum-valid frames use non-standard types"
     elif one_byte / total_gaps > 0.8 and 2 <= len(prefix) <= max_ids:

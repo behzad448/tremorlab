@@ -37,8 +37,17 @@ PyCharm: open the folder, set the interpreter to `.venv`, and use the run config
 CH340 driver: macOS 10.14+ ships one. Do not install third-party CH340 kexts. The receiver
 shows up as `/dev/cu.wchusbserial*` or `/dev/cu.usbserial-*` (VID 0x1A86, PID 0x7523).
 
+nRF52 receiver: some units are a Nordic nRF52 with native USB instead. It shows up as
+`/dev/cu.usbmodem*` (VID 0x1915, PID 0x521A) and needs no driver. Both are detected automatically.
+Its 29-byte records are decoded by the `nrf52` demux, chosen automatically. The layout was inferred
+from captures. **Sensors that share an ID are merged into one node**: the two units tested both sent
+tag `01 01`. Use one sensor at a time until each has its own ID. Register reads, writes and the
+restart command (`FF AA ...`) appear to be answered by the receiver itself, not by a sensor.
+If data stops for 2 s, or the receiver drops off USB, the port is reopened (15 s limit); the GUI status
+bar counts these reconnects.
+
 ```bash
-tremorlab ports                # lists candidates, CH340 first
+tremorlab ports                # lists candidates, known receivers first
 ```
 
 ## Quick start without hardware

@@ -15,7 +15,7 @@ from . import protocol as P
 @dataclass(slots=True)
 class Frame:
     ftype: int
-    data: bytes  # 8 bytes (standard) or 18 bytes (combined)
+    data: bytes  # 8 bytes (standard), 18 (combined) or 27 (nRF52 record)
     gap: bytes  # bytes skipped since the previous frame
     ts_ns: int  # host timestamp of the chunk that completed the frame
     offset: int = 0  # absolute byte offset of the header in the stream
@@ -47,8 +47,10 @@ class FrameParser:
         accept_combined: bool = True,
         expected_prefix: int = 0,
         max_gap: int = 64,
+        combined_len: int = P.COMBINED_LEN,
     ):
-        self.known_types = frozenset(known_types or P.STANDARD_TYPES)
+        self.combined_len = combined_len
+        self.known_types = frozenset(P.STANDARD_TYPES if known_types is None else known_types)
         self.accept_combined = accept_combined
         self.expected_prefix = expected_prefix
         self.max_gap = max_gap
@@ -104,10 +106,19 @@ class FrameParser:
                     continue
                 self.stats.checksum_fail += 1
             elif self.accept_combined and t == P.T_COMBINED:
-                if i + P.COMBINED_LEN > n:
+                nxt = i + self.combined_len
+                if nxt > n:
                     break
-                nxt = i + P.COMBINED_LEN
-                # no checksum: require the next byte region to look like a frame boundary
+                # No checksum. nRF52 records are back to back, so a record not followed by
+                # another header lost bytes on the way: skip it and resync.
+                if (
+                    self.combined_len == P.NRF52_RECORD_LEN
+                    and n >= nxt + 2
+                    and buf[nxt : nxt + 2] != bytes((P.HEADER, P.T_COMBINED))
+                ):
+                    self.stats.checksum_fail += 1
+                    i += 1
+                    continue
                 gap = bytes(buf[start:i])
                 self._account_gap(gap)
                 out.append(Frame(t, bytes(buf[i + 2 : nxt]), gap, ts_ns, self.base + i))
