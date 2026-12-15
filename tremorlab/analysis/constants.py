@@ -8,6 +8,13 @@ flag or threshold clinically.
 FS = 100.0  # analysis sampling rate (Hz)
 GAP_FACTOR = 3.0  # gap > 3 nominal periods is flagged
 
+GAP_GUARD_S = 0.1  # samples this close to a gap are excluded too (filter smear)
+
+# tremor over time
+COURSE_WINDOW_S = 3.0
+COURSE_STEP_S = 1.0
+COURSE_MIN_VALID = 0.8  # a window needs this fraction of gap-free samples
+
 # filtering
 ACC_HP_HZ = 0.5
 BAND_LO_HZ = 1.0
@@ -25,6 +32,7 @@ DYSK_WINDOW_S = 5.0
 
 # flags (placeholders)
 TREMOR_MIN_GYRO_RMS_DPS = 2.0  # below this a peak is not reported as tremor
+TREMOR_MIN_PEAK_SNR_DB = 10.0  # peak over the rest of the band; simulated noise stays below this
 ORTHO_MIN_COHERENCE = 0.6
 REEMERGENT_THRESHOLD_FRACTION = 0.5  # of rest-task envelope median
 REEMERGENT_MAX_S = 30.0

@@ -99,7 +99,10 @@ class SessionWriter:
 
     def add(self, samples, task: str) -> None:
         sm = self.meta.sensor_map
+        keep = self.meta.recorded_nodes
         for s in samples:
+            if keep is not None and s.node not in keep:
+                continue
             self.rows.append(
                 (
                     s.node,

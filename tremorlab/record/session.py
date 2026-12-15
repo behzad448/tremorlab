@@ -45,6 +45,8 @@ class SessionMeta:
     ended: str = ""
     app_version: str = __version__
     tasks: list[dict] = field(default_factory=list)
+    # sensor IDs written to raw.parquet; None = all. raw.bin always keeps every sensor.
+    recorded_nodes: list[int] | None = None
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), indent=2)

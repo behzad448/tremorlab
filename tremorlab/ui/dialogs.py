@@ -21,13 +21,19 @@ from ..device import protocol as P
 from ..record import protocols
 from ..record.session import TEMPLATES, default_map, validate_pseudonym
 
+FREE_RUN = "free_run"
 SITE_CHOICES = sorted({s for t in TEMPLATES.values() for s in t} | {"unused"})
 
 
 class SessionWizard(QDialog):
-    def __init__(self, parent=None, protocol_dir=None, last_patient: str = ""):
+    """``free_run``: no protocol choice; ``sensors`` {id: (site, ticked)} picks what is saved."""
+
+    def __init__(
+        self, parent=None, protocol_dir=None, last_patient: str = "", free_run=False, sensors=None
+    ):
         super().__init__(parent)
-        self.setWindowTitle("Start recording")
+        self.free_run = free_run
+        self.setWindowTitle("Start free run" if free_run else "Start protocol recording")
         f = QFormLayout(self)
         self.patient = QLineEdit(last_patient)
         self.patient.setPlaceholderText("pseudonym only, e.g. P001")
@@ -38,7 +44,7 @@ class SessionWizard(QDialog):
         self.dbs_settings = QLineEdit()
         self.dbs_settings.setPlaceholderText("contacts, amplitude, pulse width, frequency")
         self.protocol = QComboBox()
-        self.protocol.addItems(list(protocols.available(protocol_dir)))
+        self.protocol.addItems([p for p in protocols.available(protocol_dir) if p != FREE_RUN])
         if self.protocol.findText("tremor_battery") >= 0:
             self.protocol.setCurrentText("tremor_battery")
         self.skip_optional = QCheckBox("skip optional tasks")
@@ -48,8 +54,17 @@ class SessionWizard(QDialog):
         f.addRow("Medication", self.med)
         f.addRow("DBS", self.dbs)
         f.addRow("DBS settings", self.dbs_settings)
-        f.addRow("Protocol", self.protocol)
-        f.addRow("", self.skip_optional)
+        self.sensor_boxes: dict[int, QCheckBox] = {}
+        if free_run:
+            col = QVBoxLayout()
+            for n, (site, on) in sorted((sensors or {}).items()):
+                c = self.sensor_boxes[n] = QCheckBox(f"{n}: {site}")
+                c.setChecked(on)
+                col.addWidget(c)
+            f.addRow("Save sensors", col)
+        else:
+            f.addRow("Protocol", self.protocol)
+            f.addRow("", self.skip_optional)
         f.addRow("Notes", self.notes)
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         bb.accepted.connect(self._ok)
@@ -62,7 +77,15 @@ class SessionWizard(QDialog):
         except ValueError as e:
             QMessageBox.warning(self, "Patient", str(e))
             return
+        if self.sensor_boxes and not any(c.isChecked() for c in self.sensor_boxes.values()):
+            QMessageBox.warning(self, "Sensors", "Select at least one sensor to save.")
+            return
         self.accept()
+
+    def recorded_nodes(self) -> list[int] | None:
+        """Chosen sensor IDs; None (everything, also late arrivals) when all are ticked."""
+        on = [n for n, c in self.sensor_boxes.items() if c.isChecked()]
+        return None if len(on) == len(self.sensor_boxes) else on
 
     def values(self) -> dict:
         return {
@@ -70,7 +93,8 @@ class SessionWizard(QDialog):
             "medication": self.med.currentText(),
             "dbs": self.dbs.currentText(),
             "dbs_settings": self.dbs_settings.text(),
-            "protocol": self.protocol.currentText(),
+            "protocol": FREE_RUN if self.free_run else self.protocol.currentText(),
+            "recorded_nodes": self.recorded_nodes(),
             "skip_optional": self.skip_optional.isChecked(),
             "notes": self.notes.toPlainText(),
         }

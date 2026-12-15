@@ -8,8 +8,10 @@ Checksum is the low byte of the sum of the first 10 bytes.
 Some firmware emits a 20-byte combined frame of type 0x61 (no checksum):
 0x55 0x61 ax ay az gx gy gz roll pitch yaw (9 x int16 LE).
 The nRF52 USB receiver emits 29-byte records instead (layout inferred from captures, no
-vendor document): 0x55 0x61 acc gyro mag angle (12 x int16 LE), one unidentified byte that
-drifts slowly (signal strength?), and two tag bytes that were 01 01 on every sensor seen.
+vendor document): sensor ID, 0x55 0x61, acc gyro mag angle (12 x int16 LE), one unidentified
+byte that drifts slowly (signal strength?), 0x01. Each USB packet is one such record, which is
+how we know the ID comes before the header. Replies to register reads (0x55 0x71, 20 bytes)
+have no ID byte.
 """
 
 from __future__ import annotations
@@ -19,7 +21,8 @@ import struct
 HEADER = 0x55
 FRAME_LEN = 11
 COMBINED_LEN = 20
-NRF52_RECORD_LEN = 29
+NRF52_RECORD_LEN = 29  # with the ID byte before the header
+T_REPLY = 0x71
 MAX_NODE_ID = 32  # the vendor lists up to 32 sensors per receiver
 
 T_TIME = 0x50

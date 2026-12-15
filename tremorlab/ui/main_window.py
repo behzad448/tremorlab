@@ -15,6 +15,7 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QAction, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QComboBox,
+    QDockWidget,
     QGridLayout,
     QLabel,
     QMainWindow,
@@ -34,11 +35,13 @@ from ..record.recorder import Recording
 from ..record.session import SessionMeta, default_map, load_sensor_map, save_sensor_map
 from ..sim.scenarios import SCENARIOS
 from ..stream.hub import StreamHub
-from .tiles import WINDOW_S, PsdPanel, SensorTile
+from .channels import ChannelPanel, View
+from .tiles import COLUMNS, PsdPanel, SensorTile
 
 DRAIN_INTERVAL_MS = 50
 PLOT_INTERVAL_MS = 100
 PSD_INTERVAL_MS = 1000
+REC_TEXT = "Protocol…"
 BAUD_CHOICES = (115200, 230400, 460800, 921600)
 
 
@@ -87,6 +90,8 @@ class MainWindow(QMainWindow):
         self.patient = ""
         self.tiles: dict[int, SensorTile] = {}
         self.review = None
+        self.paused = False
+        self.view = View.load(sessions)
 
         self._build_toolbar(port, simulate)
         central = QSplitter()
@@ -103,6 +108,19 @@ class MainWindow(QMainWindow):
         central.setStretchFactor(0, 3)
         central.setStretchFactor(1, 1)
         self.setCentralWidget(central)
+        self.channels = ChannelPanel(self.view)
+        self.channels.changed.connect(self._view_changed)
+        dock = QDockWidget("Channels", self)
+        dock.setFeatures(QDockWidget.DockWidgetMovable | QDockWidget.DockWidgetClosable)
+        dock.setWidget(self.channels)
+        self.addDockWidget(Qt.LeftDockWidgetArea, dock)
+        self.a_channels = dock.toggleViewAction()
+        self.toolbar.addAction(self.a_channels)
+        self.empty = QLabel()
+        self.empty.setAlignment(Qt.AlignCenter)
+        self.empty.setWordWrap(True)
+        self.grid.addWidget(self.empty, 0, 0)
+        self._layout_tiles()
         self.statusBar().showMessage("Idle")
 
         self.t_drain = QTimer(self, interval=DRAIN_INTERVAL_MS, timeout=self._drain)
@@ -117,6 +135,7 @@ class MainWindow(QMainWindow):
         tb = QToolBar("main")
         tb.setMovable(False)
         self.addToolBar(tb)
+        self.toolbar = tb
         self.port_box = QComboBox()
         self.port_box.setMinimumWidth(260)
         self.refresh_ports(port)
@@ -144,14 +163,20 @@ class MainWindow(QMainWindow):
         self.a_stream = QAction("Start stream", self, triggered=self.toggle_stream)
         self.a_map = QAction("Sensor map…", self, triggered=self.edit_map)
         self.a_cfg = QAction("Configure…", self, triggered=self.configure)
-        self.a_rec = QAction("Record…", self, triggered=self.toggle_record)
+        self.a_pause = QAction("Pause view", self, checkable=True, toggled=self._set_paused)
+        self.a_pause.setToolTip("Freeze the plots. Streaming and recording continue.")
+        self.a_free = QAction("Free run…", self, triggered=self.start_free_run)
+        self.a_free.setToolTip("Record without timed tasks until you stop it")
+        self.a_rec = QAction(REC_TEXT, self, triggered=self.toggle_record)
         self.a_marker = QAction("Marker", self, triggered=self.marker)
         self.a_next = QAction("Next task", self, triggered=self.next_task)
         self.a_review = QAction("Review…", self, triggered=self.open_review)
         for a in (
             self.a_stream,
+            self.a_pause,
             self.a_map,
             self.a_cfg,
+            self.a_free,
             self.a_rec,
             self.a_marker,
             self.a_next,
@@ -240,12 +265,45 @@ class MainWindow(QMainWindow):
             QMessageBox.critical(self, "Stream", f"Serial error: {err}")
 
     def _ensure_tiles(self):
+        added = False
         for n in sorted(self.hub.nodes):
             if n not in self.tiles:
-                t = SensorTile(n, self.sensor_map.get(str(n), f"node {n}"))
-                k = len(self.tiles)
-                self.grid.addWidget(t, k // 2, k % 2)
+                t = SensorTile(n, self.sensor_map.get(str(n), f"node {n}"), self.view)
                 self.tiles[n] = t
+                added = True
+        if added:
+            self.channels.set_sensors({n: t.site for n, t in self.tiles.items()})
+            self._layout_tiles()
+
+    def _shown(self) -> list[int]:
+        return [n for n in sorted(self.tiles) if self.channels.is_shown(n)]
+
+    def _layout_tiles(self):
+        """Give the space to the ticked sensors: one column for one, two up to six, else three."""
+        shown = self._shown() if self.view.signals else []
+        for t in self.tiles.values():
+            self.grid.removeWidget(t)
+            t.setVisible(False)
+        cols = 1 if len(shown) == 1 else 2 if len(shown) <= 6 else 3
+        for k, n in enumerate(shown):
+            self.grid.addWidget(self.tiles[n], k // cols, k % cols)
+            self.tiles[n].setVisible(True)
+        self.empty.setVisible(not shown)
+        if not self.tiles:
+            self.empty.setText("No sensors yet. Choose a port or simulator, then Start stream.")
+        else:
+            self.empty.setText("Nothing selected. Tick a sensor and a signal under Channels.")
+
+    def _view_changed(self):
+        for t in self.tiles.values():
+            t.apply_view(self.view)
+        self._layout_tiles()
+        self.view.save(self.sessions)
+        self._plot()
+        self._psd()
+
+    def _set_paused(self, on: bool):
+        self.paused = on
 
     def _plot(self):
         if not self.hub:
@@ -253,15 +311,24 @@ class MainWindow(QMainWindow):
         self._ensure_tiles()
         now = time.monotonic_ns()
         status = self.hub.status(now)
-        k = int(WINDOW_S * self.hub.nominal_hz)
+        ranges = {}
         for n, tile in self.tiles.items():
             st = self.hub.nodes.get(n)
             if st is None:
                 continue
-            ts, val = st.ring.last(k)
-            tile.update_data(ts, val, now)
+            if not self.paused and self.channels.is_shown(n):
+                ranges[n] = tile.update_data(*st.ring.last(), now)
             s = status.get(n, {})
             tile.set_status(s.get("rate_hz", 0.0), s.get("warn", True), s.get("gaps", 0))
+        if self.view.same_scale:
+            shared = {}
+            for r in ranges.values():
+                for s, (lo, hi) in r.items():
+                    a, b = shared.get(s, (lo, hi))
+                    shared[s] = (min(a, lo), max(b, hi))
+            ranges = {n: shared for n in ranges}
+        for n, r in ranges.items():
+            self.tiles[n].set_ranges(r)
         if self.rec:
             self._update_protocol()
         ps = self.hub.parser.stats
@@ -273,14 +340,18 @@ class MainWindow(QMainWindow):
         )
 
     def _psd(self):
-        if not self.hub:
+        if not self.hub or self.paused:
             return
-        k = int(WINDOW_S * self.hub.nominal_hz)
+        start = time.monotonic_ns() - int(self.view.window_s * 1e9)
         data = {}
         for n, st in self.hub.nodes.items():
-            _, val = st.ring.last(k)
-            data[n] = (self.sensor_map.get(str(n), f"node {n}"), val[:, 3:6].astype(float))
-        self.psd.update_psd(data)
+            if not self.channels.is_shown(n):
+                continue
+            ts, val = st.ring.last()
+            m = ts >= start
+            xyz = val[m][:, COLUMNS[self.view.psd_source]].astype(float)
+            data[n] = (self.sensor_map.get(str(n), f"node {n}"), ts[m], xyz)
+        self.psd.update_psd(data, self.view.psd_source, self.view.window_s)
 
     # ---------------------------------------------------------------- dialogs
     def edit_map(self):
@@ -290,10 +361,14 @@ class MainWindow(QMainWindow):
         d = SensorMapDialog(nodes, self.sensor_map, self)
         if d.exec():
             self.sensor_map = d.mapping()
-            for n, t in self.tiles.items():
-                t.set_site(self.sensor_map.get(str(n), f"node {n}"))
+            self._apply_sites()
             if self.patient:
                 save_sensor_map(Path(self.sessions), self.patient, self.sensor_map)
+
+    def _apply_sites(self):
+        for n, t in self.tiles.items():
+            t.set_site(self.sensor_map.get(str(n), f"node {n}"))
+        self.channels.set_sensors({n: t.site for n, t in self.tiles.items()})
 
     def configure(self):
         from .dialogs import ConfigDialog
@@ -369,13 +444,23 @@ class MainWindow(QMainWindow):
         else:
             self.start_record()
 
-    def start_record(self):
+    def start_free_run(self):
+        self.start_record(free_run=True)
+
+    def start_record(self, free_run=False):
         from .dialogs import SessionWizard
 
         if not self.source:
             QMessageBox.information(self, "Record", "Start the stream first.")
             return
-        d = SessionWizard(self, self.protocol_dir, self.patient)
+        sensors = {
+            n: (self.sensor_map.get(str(n), f"node {n}"), self.channels.is_shown(n))
+            for n in self.hub.nodes
+        }
+        if free_run and not sensors:
+            QMessageBox.information(self, "Free run", "No sensor data yet.")
+            return
+        d = SessionWizard(self, self.protocol_dir, self.patient, free_run, sensors)
         if not d.exec():
             return
         v = d.values()
@@ -386,6 +471,7 @@ class MainWindow(QMainWindow):
         saved = load_sensor_map(Path(self.sessions), self.patient)
         if saved:
             self.sensor_map = saved
+            self._apply_sites()
         nodes = sorted(self.hub.nodes)
         smap = {str(n): self.sensor_map.get(str(n), f"node {n}") for n in nodes} or self.sensor_map
         save_sensor_map(Path(self.sessions), self.patient, smap)
@@ -399,9 +485,11 @@ class MainWindow(QMainWindow):
             smap,
             self.hub.demux.name,
             self.source_label,
+            recorded_nodes=v["recorded_nodes"],
         )
         self.rec = Recording(self.sessions, meta, proto, hub=self.hub)
-        self.a_rec.setText("Stop record")
+        self.a_rec.setText("Stop recording")
+        self.a_free.setEnabled(False)
         self._update_protocol()
 
     def stop_record(self):
@@ -409,7 +497,11 @@ class MainWindow(QMainWindow):
             return
         path = self.rec.close()
         self.rec = None
-        self.a_rec.setText("Record…")
+        self.a_rec.setText(REC_TEXT)
+        self.a_free.setEnabled(True)
+        self.proto.progress.setVisible(True)
+        self.proto.progress.setValue(0)
+        self.proto.clock.setText("")
         self.proto.task.setText("Not recording")
         self.proto.prompt.setText(f"Saved: {path}")
         self.proto.countdown.setText("")
@@ -421,7 +513,7 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage("Marker", 1000)
 
     def next_task(self):
-        if self.rec:
+        if self.rec and not self.rec.runner.current.open_ended:  # N must not end a free run
             self.rec.next_task()
             if self.rec.done:
                 self.stop_record()
@@ -432,6 +524,15 @@ class MainWindow(QMainWindow):
         r = self.rec.runner
         t = r.current
         if t is None:
+            return
+        if t.open_ended:
+            s = int(r.elapsed())
+            self.proto.task.setText("Free run")
+            self.proto.prompt.setText(t.prompt)
+            self.proto.countdown.setText(f"{s // 60:02d}:{s % 60:02d}")
+            self.proto.progress.setVisible(False)
+            markers = sum(e.kind == "marker" for e in r.events)
+            self.proto.clock.setText(f"Markers: {markers}")
             return
         i = r.idx + 1
         self.proto.task.setText(f"Task {i}/{len(r.protocol.tasks)}: {t.name}")

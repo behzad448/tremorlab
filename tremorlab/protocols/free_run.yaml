@@ -1,0 +1,8 @@
+name: free_run
+description: Open-ended recording without timed tasks. Runs until stopped.
+sensor_template: default
+tasks:
+  - name: free_run
+    prompt: Free run. Drop markers at points of interest; stop when done.
+    duration_s: 0
+    analysis: tremor_free

@@ -11,6 +11,21 @@ AXES_ACC = ("ax", "ay", "az")
 AXES_GYRO = ("gx", "gy", "gz")
 
 
+def estimate_rate(ts_ns: np.ndarray, nominal_hz: float = C.FS) -> float:
+    """Sample rate measured from host timestamps, ignoring gaps.
+
+    Samples delivered together share a timestamp, so each read contributes
+    (time since the previous read) / (samples in it). Falls back to nominal when short.
+    """
+    t, count = np.unique(np.asarray(ts_ns, dtype=np.int64), return_counts=True)
+    if len(t) < 5:
+        return float(nominal_hz)
+    dt, n = np.diff(t), count[1:]
+    per = dt / n
+    ok = per < C.GAP_FACTOR * np.median(per)
+    return float(n[ok].sum() * 1e9 / dt[ok].sum())
+
+
 def despread_bursts(ts_ns: np.ndarray, nominal_hz: float = C.FS) -> np.ndarray:
     """Samples that arrived in one serial chunk share a host timestamp; spread them back
     at the nominal period so the last sample keeps the chunk's timestamp."""
@@ -33,8 +48,13 @@ def despread_bursts(ts_ns: np.ndarray, nominal_hz: float = C.FS) -> np.ndarray:
     return np.maximum.accumulate(out)
 
 
-def resample_uniform(t_s: np.ndarray, x: np.ndarray, fs: float = C.FS):
-    """Linear interpolation onto a uniform grid. Returns (t_grid, x_grid, gap_mask, n_gaps)."""
+def resample_uniform(
+    t_s: np.ndarray, x: np.ndarray, fs: float = C.FS, rate_hz: float | None = None
+):
+    """Linear interpolation onto a uniform grid. Returns (t_grid, x_grid, gap_mask, n_gaps).
+
+    A gap is more than GAP_FACTOR sample periods at ``rate_hz`` (the sensor's own rate,
+    default ``fs``)."""
     t_s = np.asarray(t_s, float)
     x = np.asarray(x, float)
     if x.ndim == 1:
@@ -48,7 +68,7 @@ def resample_uniform(t_s: np.ndarray, x: np.ndarray, fs: float = C.FS):
         ok = np.isfinite(col)
         out[:, k] = np.interp(grid, t_s[ok], col[ok]) if ok.sum() >= 2 else np.nan
     dt = np.diff(t_s)
-    big = np.where(dt > C.GAP_FACTOR / fs)[0]
+    big = np.where(dt > C.GAP_FACTOR / (rate_hz or fs))[0]
     mask = np.zeros(len(grid), bool)
     for b in big:
         mask |= (grid > t_s[b]) & (grid < t_s[b + 1])
@@ -89,10 +109,35 @@ def principal_axis(x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 
 
 def sensor_arrays(g, fs: float = C.FS):
-    """From one sensor's rows (DataFrame sorted by host_ts_ns) to uniform arrays."""
-    ts = despread_bursts(g["host_ts_ns"].to_numpy(), fs)
+    """From one sensor's rows (DataFrame sorted by host_ts_ns) to uniform arrays at ``fs``.
+
+    Spreading and gap detection use the measured rate, which need not equal ``fs``."""
+    rate = estimate_rate(g["host_ts_ns"].to_numpy(), fs)
+    ts = despread_bursts(g["host_ts_ns"].to_numpy(), rate)
     t = (ts - ts[0]) / 1e9 + float(g["t_s"].iloc[0])
-    t_grid, acc, mask, n_gaps = resample_uniform(t, g[list(AXES_ACC)].to_numpy(), fs)
+    t_grid, acc, mask, n_gaps = resample_uniform(t, g[list(AXES_ACC)].to_numpy(), fs, rate)
     _, gyro, _, _ = resample_uniform(t, g[list(AXES_GYRO)].to_numpy(), fs)
     _, ang, _, _ = resample_uniform(t, g[["roll", "pitch", "yaw"]].to_numpy(), fs)
-    return {"t": t_grid, "acc": acc, "gyro": gyro, "angle": ang, "gap_mask": mask, "n_gaps": n_gaps}
+    return {
+        "t": t_grid,
+        "acc": acc,
+        "gyro": gyro,
+        "angle": ang,
+        "gap_mask": mask,
+        "n_gaps": n_gaps,
+        "rate_hz": rate,
+    }
+
+
+def slice_arrays(arr: dict, t0: float, t1: float) -> dict:
+    """The part of ``sensor_arrays`` output between two session times (s)."""
+    m = (arr["t"] >= t0) & (arr["t"] <= t1)
+    return {k: v[m] if isinstance(v, np.ndarray) else v for k, v in arr.items()}
+
+
+def valid_samples(gap_mask, n: int, fs: float = C.FS) -> np.ndarray:
+    """True where data were measured; interpolated gaps and a short guard are False."""
+    if gap_mask is None or not np.any(gap_mask):
+        return np.ones(n, bool)
+    k = 2 * int(C.GAP_GUARD_S * fs) + 1
+    return ~np.convolve(gap_mask, np.ones(k), "same").astype(bool)

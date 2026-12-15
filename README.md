@@ -40,9 +40,10 @@ shows up as `/dev/cu.wchusbserial*` or `/dev/cu.usbserial-*` (VID 0x1A86, PID 0x
 nRF52 receiver: some units are a Nordic nRF52 with native USB instead. It shows up as
 `/dev/cu.usbmodem*` (VID 0x1915, PID 0x521A) and needs no driver. Both are detected automatically.
 Its 29-byte records are decoded by the `nrf52` demux, chosen automatically. The layout was inferred
-from captures. **Sensors that share an ID are merged into one node**: the two units tested both sent
-tag `01 01`. Use one sensor at a time until each has its own ID. Register reads, writes and the
-restart command (`FF AA ...`) appear to be answered by the receiver itself, not by a sensor.
+from captures. The byte before each record is the sensor ID. **Sensors that share an ID are merged into
+one node**, so check that every sensor has its own line under Channels before recording.
+Register reads, writes and the restart command (`FF AA ...`) appear to be answered by the receiver
+itself, not by a sensor.
 If data stops for 2 s, or the receiver drops off USB, the port is reopened (15 s limit); the GUI status
 bar counts these reconnects.
 
@@ -125,10 +126,16 @@ From the WT901 family protocol (confirm against the WT9011DCL-RF datasheet):
    under `sessions/<patient>/sensor_map.json`.
 3. Configure (optional): rate, content mask, accel zeroing, magnetometer calibration. Every
    write is unlock, write, save, then verified by the observed rate.
-4. Start record: patient pseudonym (no PHI), medication ON/OFF/NA, DBS on/off/NA plus free-text
+4. Choose what to see under **Channels** (sensors, signals, axes, time span; double-click a sensor to
+   show only that one). This changes the display only; `ui_settings.json` in the sessions folder
+   remembers it. **Pause view** freezes the plots while streaming and recording go on.
+5. **Free run...** records without timed tasks until you stop it. Tick the sensors to save; all signals
+   of those sensors are stored, and `raw.bin` always keeps every sensor. Headless:
+   `tremorlab record --patient P001 --protocol free_run`, stop with Ctrl-C.
+6. **Protocol...** records timed tasks: patient pseudonym (no PHI), medication ON/OFF/NA, DBS on/off/NA plus free-text
    settings, protocol, notes. The protocol panel shows the prompt and countdown; `N` skips to
    the next task, `M` or `Space` drops a marker.
-5. Review: open any session, browse task x sensor traces and PSD, run analysis, write the
+7. Review: drag the shaded range to get tremor numbers for that part. Open any session, browse task x sensor traces and PSD, run analysis, write the
    report (`report.html` + `metrics.csv`, PDF via the browser's print dialog or `--pdf` with
    `weasyprint` installed).
 
@@ -162,6 +169,12 @@ tremor_orthostatic | brady_tapping | gait`, which selects the metric set.
   dyskinesia indicator (1 to 3 Hz power and entropy over rolling 5 s windows), re-emergent
   latency (rest-derived threshold, causal filtering), inter-limb coherence and phase at the
   peak for homologous pairs, orthostatic flag (coherent 13 to 18 Hz in both ankles).
+* The sample rate is measured from timestamps, live and offline; sensors need not run at 100 Hz.
+  Gaps are left out of spectra and RMS instead of being interpolated (`valid_data_pct`).
+* Tremor counts as present when band RMS and peak SNR both pass their thresholds and the spectrum
+  has a real local peak. `tremor_amplitude_pp_deg` is peak-to-peak rotation, RMS velocity / (2 pi f).
+* Over time: 3 s windows every 1 s give percent of time with tremor, 90th percentile RMS and
+  frequency variability. Coherence is listed with its 95% significance level.
 * Bradykinesia from gyro: cycles on the principal axis, tap frequency, integrated angular
   excursion per cycle, decrement slope and first/last-third ratio, interval CV, halts, peak
   velocity.

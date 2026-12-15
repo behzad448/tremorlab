@@ -53,7 +53,7 @@ class ProtocolRunner:
 
     def remaining(self) -> float:
         t = self.current
-        if t is None:
+        if t is None or t.open_ended:
             return 0.0
         return max(0.0, t.duration_s - (self.elapsed() - self.task_t0))
 
@@ -89,6 +89,8 @@ class ProtocolRunner:
         now = self.elapsed()
         while not self.done:
             t = self.current
+            if t.open_ended:
+                break
             end = self.task_t0 + t.duration_s
             if now < end:
                 break

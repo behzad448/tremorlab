@@ -15,7 +15,7 @@ from . import protocol as P
 @dataclass(slots=True)
 class Frame:
     ftype: int
-    data: bytes  # 8 bytes (standard), 18 (combined) or 27 (nRF52 record)
+    data: bytes  # 8 bytes (standard), 18 (combined) or 26 (nRF52 record)
     gap: bytes  # bytes skipped since the previous frame
     ts_ns: int  # host timestamp of the chunk that completed the frame
     offset: int = 0  # absolute byte offset of the header in the stream
@@ -109,12 +109,13 @@ class FrameParser:
                 nxt = i + self.combined_len
                 if nxt > n:
                     break
-                # No checksum. nRF52 records are back to back, so a record not followed by
-                # another header lost bytes on the way: skip it and resync.
+                # No checksum. Where a record is followed by neither the next one (after its
+                # ID byte) nor a register reply, bytes were lost: skip it and resync.
                 if (
-                    self.combined_len == P.NRF52_RECORD_LEN
-                    and n >= nxt + 2
-                    and buf[nxt : nxt + 2] != bytes((P.HEADER, P.T_COMBINED))
+                    self.combined_len != P.COMBINED_LEN
+                    and n >= nxt + 3
+                    and buf[nxt + 1 : nxt + 3] != bytes((P.HEADER, P.T_COMBINED))
+                    and buf[nxt : nxt + 2] != bytes((P.HEADER, P.T_REPLY))
                 ):
                     self.stats.checksum_fail += 1
                     i += 1

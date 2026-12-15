@@ -95,13 +95,14 @@ def record_headless(
                 last_task = rec.runner.task_name()
                 if verbose:
                     t = rec.runner.current
-                    verbose(
-                        f"[{rec.runner.elapsed():6.1f}s] {t.name} ({t.duration_s:.0f}s): {t.prompt}"
-                    )
+                    length = "until stopped" if t.open_ended else f"{t.duration_s:.0f}s"
+                    verbose(f"[{rec.runner.elapsed():6.1f}s] {t.name} ({length}): {t.prompt}")
             if max_seconds is not None and time.monotonic() - t_start >= max_seconds:
                 break
             time.sleep(poll_s)
         rec.pump(hub.feed_many(source.drain()))
+    except KeyboardInterrupt:  # the normal way to end a free run; the session is kept
+        pass
     finally:
         source.stop()
         path = rec.close()

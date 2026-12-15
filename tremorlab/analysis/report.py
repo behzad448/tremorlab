@@ -13,6 +13,9 @@ from jinja2 import Template  # noqa: E402
 
 from .. import __version__  # noqa: E402
 
+# fixed order, safe for colour-blind readers; the GUI uses the same list
+SERIES = ("#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647")
+
 TEMPLATE = Template(r"""<!doctype html>
 <html><head><meta charset="utf-8"><title>tremorlab report {{ meta.patient }}</title>
 <style>
@@ -44,6 +47,7 @@ clinically validated. tremorlab {{ version }}.</p>
 {% for task in tasks %}
 <h2>{{ task.name }} <span class="note">({{ task.kind }})</span></h2>
 {% if task.psd %}{{ task.psd|safe }}{% endif %}
+{% if task.course %}{{ task.course|safe }}{% endif %}
 {% if task.coh %}{{ task.coh|safe }}{% endif %}
 {{ task.table|safe }}
 {% endfor %}
@@ -64,14 +68,32 @@ def _svg(fig) -> str:
 
 def _psd_fig(psd: dict) -> str:
     fig, ax = plt.subplots(figsize=(8, 2.8))
-    for site, (f, p) in psd.items():
+    for i, (site, (f, p)) in enumerate(psd.items()):
         if len(f):
-            ax.semilogy(f, p + 1e-12, lw=1, label=site)
+            ax.semilogy(f, p + 1e-12, lw=1.5, color=SERIES[i % len(SERIES)], label=site)
     ax.set_xlim(0, 20)
     ax.set_xlabel("Hz")
     ax.set_ylabel("gyro PSD (deg/s)^2/Hz")
     ax.axvspan(3, 12, color="0.92", zorder=0)
     ax.legend(fontsize=7, ncol=3)
+    return _svg(fig)
+
+
+def _course_fig(course: dict) -> str:
+    """Tremor strength and frequency over time, as two stacked panels sharing the time axis."""
+    if not any(len(c["t"]) > 1 for c in course.values()):
+        return ""
+    fig, (a, b) = plt.subplots(2, 1, figsize=(8, 3.6), sharex=True)
+    for i, (site, c) in enumerate(course.items()):
+        color = SERIES[i % len(SERIES)]
+        a.plot(c["t"], c["rms"], lw=1.5, color=color, label=site)
+        b.plot(c["t"], c["freq"], ".", ms=5, color=color)
+    a.set_ylabel("RMS deg/s")
+    a.set_ylim(bottom=0)
+    a.legend(fontsize=7, ncol=3)
+    b.set_ylabel("tremor Hz")
+    b.set_ylim(3, 12)
+    b.set_xlabel("session time (s); frequency shown only where tremor was detected")
     return _svg(fig)
 
 
@@ -151,6 +173,7 @@ def render_report(res) -> str:
                 "name": name,
                 "kind": kind,
                 "psd": _psd_fig(res.psd[name]) if name in res.psd else "",
+                "course": _course_fig(res.course.get(name, {})),
                 "coh": _coh_fig(res.coh[name]) if res.coh.get(name) else "",
                 "table": _table(sub),
             }

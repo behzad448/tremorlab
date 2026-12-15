@@ -71,6 +71,7 @@ def redemux_session(session_dir: Path | str, demux: str, **demux_kw) -> Path:
     known = SessionMeta.__dataclass_fields__
     meta = SessionMeta(**{k: v for k, v in meta_d.items() if k in known})
     meta.demux = demux
+    meta.recorded_nodes = None  # IDs can change with the strategy, so keep every sensor
     meta.notes = (meta.notes + f" [re-demuxed from {src.name}]").strip()
 
     out = src.with_name(f"{src.name}_{demux}")

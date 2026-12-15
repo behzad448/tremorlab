@@ -12,6 +12,7 @@ ANALYSES = (
     "tremor_postural",
     "tremor_kinetic",
     "tremor_orthostatic",
+    "tremor_free",
     "brady_tapping",
     "gait",
     "none",
@@ -23,10 +24,14 @@ BUILTIN_DIR = Path(__file__).resolve().parent.parent / "protocols"
 class Task:
     name: str
     prompt: str
-    duration_s: float
+    duration_s: float  # 0: open-ended, runs until it is stopped
     analysis: str = "none"
     optional: bool = False
     side: str = ""  # "left" | "right" | "": limb under test, where the task has one
+
+    @property
+    def open_ended(self) -> bool:
+        return self.duration_s <= 0
 
 
 @dataclass

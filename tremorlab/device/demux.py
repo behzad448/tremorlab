@@ -103,22 +103,20 @@ class SingleNodeDemux(Demux):
 
 
 class Nrf52Demux(Demux):
-    """29-byte records from the nRF52 USB receiver; the last two bytes are the tag.
+    """29-byte records from the nRF52 USB receiver; the byte before the header is the ID.
 
-    Which tag byte is the sensor ID is unknown: both read 1 on the two sensors tested, so
-    those two CANNOT be told apart and land on one node. Any difference in either byte gives
-    a separate node, so sensors with distinct IDs are never merged.
+    Sensors that were given the same ID cannot be told apart and land on one node.
     """
 
     name = "nrf52"
+    expected_prefix = 1
     known_types = frozenset()
-    combined_len = P.NRF52_RECORD_LEN
+    combined_len = P.NRF52_RECORD_LEN - 1
 
     def assign(self, frame: Frame):
-        lo, hi = frame.data[-2:]
-        if not (1 <= lo <= P.MAX_NODE_ID and 1 <= hi <= P.MAX_NODE_ID):
-            return None  # corrupt record
-        return (lo if hi == 1 else hi * 256 + lo), frame.ftype
+        if not frame.gap or frame.gap[-1] > P.MAX_NODE_ID:
+            return None
+        return frame.gap[-1], frame.ftype
 
 
 DEMUXES = {
@@ -162,7 +160,7 @@ class SampleAssembler:
         if btype == P.T_COMBINED:
             import struct
 
-            if len(frame.data) == P.NRF52_RECORD_LEN - 2:  # magnetometer sits before the angles
+            if len(frame.data) == P.NRF52_RECORD_LEN - 3:  # magnetometer sits before the angles
                 v = struct.unpack_from("<12h", frame.data)
                 v = v[:6] + v[9:]
             else:

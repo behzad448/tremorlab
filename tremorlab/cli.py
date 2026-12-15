@@ -89,7 +89,10 @@ def cmd_record(args):
         f"sim:{args.simulate}" if args.simulate else src.port,
     )
     hub = StreamHub(demux)
-    print(f"protocol {proto.name}: {len(proto.tasks)} tasks, {proto.total_s:.0f} s")
+    print(
+        f"protocol {proto.name}: {len(proto.tasks)} tasks, {proto.total_s:.0f} s"
+        + (" + open-ended (Ctrl-C to stop)" if any(t.open_ended for t in proto.tasks) else "")
+    )
     path = record_headless(src, hub, args.sessions, meta, proto, max_seconds=args.max_seconds)
     print(f"session written: {path}")
     for n, st in hub.status().items():

@@ -94,6 +94,8 @@ class StreamHub:
                 and st.last_ts
                 and (now_ns - st.last_ts) > 3e9 / self.nominal_hz * 10
             )
+            if now_ns is not None and now_ns - st.last_ts > 2e9:
+                r = 0.0  # silent: the last known rate would be misleading
             out[n] = {
                 "rate_hz": r,
                 "samples": st.samples,

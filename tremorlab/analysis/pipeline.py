@@ -14,13 +14,20 @@ from . import spectral as S
 from .brady import tapping_metrics
 from .gait import gait_metrics
 from .preprocess import prep_gyro, principal_axis, sensor_arrays
-from .tremor import reemergent_latency, tremor_metrics
+from .tremor import reemergent_latency, timecourse_metrics, tremor_metrics, tremor_timecourse
 
 UNITS = {
     "gyro_peak_hz": "Hz",
     "gyro_peak_half_width_hz": "Hz",
     "gyro_peak_power_ratio": "",
+    "gyro_peak_snr_db": "dB",
     "gyro_band_rms_dps": "deg/s",
+    "tremor_amplitude_pp_deg": "deg",
+    "valid_data_pct": "%",
+    "tremor_time_pct": "% of time",
+    "tremor_rms_p90_dps": "deg/s",
+    "tremor_freq_sd_hz": "Hz",
+    "coherence_95_level": "",
     "log_gyro_band_rms": "log10 deg/s",
     "acc_peak_hz": "Hz",
     "acc_band_rms_g": "g",
@@ -66,6 +73,7 @@ class AnalysisResult:
     psd: dict = field(default_factory=dict)  # task -> {site: (f, p)}
     coh: dict = field(default_factory=dict)  # task -> {pair: (f, c)}
     windows: list = field(default_factory=list)
+    course: dict = field(default_factory=dict)  # task -> {site: tremor_timecourse}
 
 
 def _homologous_pairs(sites: dict[int, str]) -> list[tuple[int, int, str]]:
@@ -89,6 +97,7 @@ def analyze_session(session_dir: Path | str) -> AnalysisResult:
     rows: list[dict] = []
     psd: dict = {}
     coh: dict = {}
+    course: dict = {}
 
     def add(task, kind, sid, metric, value):
         rows.append(
@@ -126,6 +135,7 @@ def analyze_session(session_dir: Path | str) -> AnalysisResult:
             continue
         if kind.startswith("tremor"):
             psd[task] = {}
+            course[task] = {}
             pa_by: dict[int, np.ndarray] = {}
             rms_by: dict[int, float] = {}
             peak_by: dict[int, float] = {}
@@ -135,6 +145,8 @@ def analyze_session(session_dir: Path | str) -> AnalysisResult:
                 pa_by[sid] = m.pop("_pa")
                 rms_by[sid] = m["gyro_band_rms_dps"]
                 peak_by[sid] = m["gyro_peak_hz"]
+                tc = course[task][sites[sid]] = tremor_timecourse(arrays[(task, sid)], fs)
+                m.update(timecourse_metrics(tc))
                 for k, v in m.items():
                     add(task, kind, sid, k, v)
                 if kind == "tremor_postural":
@@ -163,6 +175,8 @@ def analyze_session(session_dir: Path | str) -> AnalysisResult:
                 coh[task][name] = (f, cc)
                 add(task, kind, pair, "coherence_freq_hz", f0)
                 add(task, kind, pair, "coherence", c)
+                level = S.coherence_threshold(min(len(xa), len(xb)), fs)
+                add(task, kind, pair, "coherence_95_level", level)
                 add(task, kind, pair, "phase_deg", ph)
                 if kind == "tremor_orthostatic" and "ankle" in name:
                     flag = (
@@ -214,7 +228,7 @@ def analyze_session(session_dir: Path | str) -> AnalysisResult:
     metrics = pd.DataFrame(
         rows, columns=["task", "analysis", "sensor_id", "site", "metric", "value", "unit"]
     )
-    return AnalysisResult(d, meta, events, metrics, pd.DataFrame(q), psd, coh, windows)
+    return AnalysisResult(d, meta, events, metrics, pd.DataFrame(q), psd, coh, windows, course)
 
 
 def write_outputs(
