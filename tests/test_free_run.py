@@ -142,19 +142,24 @@ def test_gui_channels_free_run_and_review(tmp_path, monkeypatch):
     w.channels.solo(2)
     w.channels.signal_boxes["acc"].setChecked(False)
     assert w._shown() == [2]
-    assert not w.tiles[1].isVisible() and w.tiles[2].isVisible()
-    assert not w.tiles[2].plots["acc"].isVisible()
-    w._psd()
-    assert w.psd.table.rowCount() == 1
-    assert float(w.psd.table.item(0, 1).text()) == pytest.approx(5.0, abs=0.2)
+    assert list(w.traces.rows) == [2]
+    assert list(w.traces.rows[2]["plots"]) == ["gyro"]
+    w._live_spectrum()
+    assert w.traces.live[2].startswith("5.0 Hz")  # live peak on the row label
+    assert w.t_peak.value.text() == "-"  # channel 1 is selected and has no tremor
+    w.node_box.setCurrentIndex(1)
+    w._live_spectrum()
+    assert float(w.t_peak.value.text()) == pytest.approx(5.0, abs=0.2)
     w.channels.set_all(False)
-    assert w.empty.isVisible()
+    assert w.empty.isVisible() and not w.traces.isVisible()
     w.channels.solo(2)
 
     w.start_free_run()
     spin(1)
     w.next_task()  # must not end a free run
-    assert w.rec is not None and not w.a_free.isEnabled()
+    w.reject_running()
+    assert w.rec is not None and not w.b_skip.isEnabled()
+    assert w.b_protocol.text() == "Stop recording"
     spin(3)
     w.close()
     df, meta, _ = read_session(w.last_session)

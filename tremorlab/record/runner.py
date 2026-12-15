@@ -13,18 +13,34 @@ from .protocols import Protocol, Task
 
 @dataclass
 class Event:
-    kind: str  # session_start | task_start | task_end | marker | skip | session_end
+    # session_start | task_start | task_end | marker | skip | epoch_qc | session_end
+    kind: str
     t_s: float  # seconds since session start
     task: str = ""
     label: str = ""
+    data: dict | None = None  # epoch_qc: {"epoch_t0", "status", "trim", "note"}
 
     def as_dict(self):
-        return {
+        d = {
             "kind": self.kind,
             "t_s": round(self.t_s, 4),
             "task": self.task,
             "label": self.label,
         }
+        if self.data is not None:
+            d["data"] = self.data
+        return d
+
+
+def qc_event(t_s, task, epoch_t0, status="accept", trim=None, note="") -> Event:
+    """QC decision for one epoch (one run of a task). The last one per epoch wins."""
+    data = {
+        "epoch_t0": round(float(epoch_t0), 4),
+        "status": status,  # accept | reject
+        "trim": [round(float(trim[0]), 4), round(float(trim[1]), 4)] if trim else None,
+        "note": note,
+    }
+    return Event("epoch_qc", t_s, task, status, data)
 
 
 class ProtocolRunner:
@@ -105,6 +121,17 @@ class ProtocolRunner:
         t = self.current
         out = [self._ev("skip", t.name, t=now), self._ev("task_end", t.name, t=now)]
         return out + self._enter(self.idx + 1, now)
+
+    def reject_current(self, repeat: bool = False) -> list[Event]:
+        """Reject the running epoch. ``repeat`` restarts the same task, else move on."""
+        if not self.started or self.done:
+            return []
+        now = self.elapsed()
+        t = self.current
+        ev = qc_event(now, t.name, self.task_t0, "reject")
+        self.events.append(ev)
+        out = [ev, self._ev("task_end", t.name, t=now)]
+        return out + self._enter(self.idx if repeat else self.idx + 1, now)
 
     def marker(self, label: str = "") -> Event | None:
         if not self.started:

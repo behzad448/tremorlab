@@ -40,12 +40,15 @@ class FrameEncoder:
         self.fault = S.FAULTS.get(scenario)
         self.rng = np.random.default_rng(seed + 12345)
         self.k = 0  # next sample index
+        self.noise = {n: np.random.default_rng(seed * 100 + n) for n in self.nodes}
 
     def encode(self, k0: int, k1: int) -> bytes:
         if k1 <= k0:
             return b""
         t = np.arange(k0, k1) / self.rate
-        per_node = {n: S.generate(self.scenario, n, t, self.seed) for n in self.nodes}
+        per_node = {
+            n: S.generate(self.scenario, n, t, self.seed, self.noise[n]) for n in self.nodes
+        }
         out = bytearray()
         for i in range(k1 - k0):
             for idx, n in enumerate(self.nodes):

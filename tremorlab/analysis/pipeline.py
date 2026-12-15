@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from ..record.writer import read_session, task_windows
+from ..record.writer import apply_qc, read_session
 from . import constants as C
 from . import spectral as S
 from .brady import tapping_metrics
@@ -90,6 +90,7 @@ def _homologous_pairs(sites: dict[int, str]) -> list[tuple[int, int, str]]:
 def analyze_session(session_dir: Path | str) -> AnalysisResult:
     d = Path(session_dir)
     df, meta, events = read_session(d)
+    df, windows = apply_qc(df, events)  # rejected epochs and trimmed margins are excluded
     fs = float(meta.get("nominal_hz", C.FS))
     task_kind = {t["name"]: t.get("analysis", "none") for t in meta.get("tasks", [])}
     task_side = {t["name"]: t.get("side", "") for t in meta.get("tasks", [])}
@@ -127,8 +128,11 @@ def analyze_session(session_dir: Path | str) -> AnalysisResult:
         if task_kind.get(task) == "tremor_rest" and sid not in rest_pa:
             rest_pa[sid] = principal_axis(prep_gyro(arr["gyro"], fs))[0]
 
-    windows = task_windows(events)
+    seen: set[str] = set()
     for task, _t0, _t1 in windows:
+        if task in seen:
+            continue
+        seen.add(task)
         kind = task_kind.get(task, "none")
         sids = sorted(s for (t, s) in arrays if t == task)
         if not sids:

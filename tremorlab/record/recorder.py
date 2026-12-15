@@ -60,6 +60,14 @@ class Recording:
         self.writer.add_events(ev)
         return ev
 
+    def reject_task(self, repeat: bool = False):
+        ev = self.runner.reject_current(repeat)
+        self.writer.add_events(ev)
+        return ev
+
+    def add_event(self, event) -> None:
+        self.writer.add_events([event])
+
     @property
     def done(self) -> bool:
         return self.runner.done

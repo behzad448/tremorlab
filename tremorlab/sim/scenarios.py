@@ -123,6 +123,9 @@ SCENARIOS = {
 FAULTS = {"dropped_frames": ("drop", 0.05), "bad_checksums": ("corrupt", 0.02)}
 
 
-def generate(name: str, node: int, t: np.ndarray, seed: int = 0):
-    rng = np.random.default_rng(seed * 100 + node)
+def generate(name: str, node: int, t: np.ndarray, seed: int = 0, rng=None):
+    """``rng``: pass a persistent generator when producing a stream in small chunks, so the
+    noise does not restart with every chunk."""
+    if rng is None:
+        rng = np.random.default_rng(seed * 100 + node)
     return SCENARIOS[name](np.asarray(t, float), node, rng)

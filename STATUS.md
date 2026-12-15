@@ -69,3 +69,25 @@ test on Linux and macOS, Python 3.11 and 3.14.
 * GUI: baud selector in the toolbar; configuration writes run off the GUI thread (accel
   zeroing used to freeze the window for about 3.5 s).
 * LICENSE (MIT), CI workflow.
+
+## 8. GUI redesign (2026-12-14)
+
+Main window rebuilt after the "MD Neurophys Recorder" mockup (six-IMU variant): dark theme,
+conditions list with Done/Running/Queued, task header with timer and Repeat / Skip / Reject
+epoch, epoch strip, per-channel ACC and GYRO traces, condition comparison table with CSV
+export, power spectrum (ACC or gyro), stat tiles, peak frequency by condition, epoch QC
+(Accept / Reject / Trim / note). QC decisions are `epoch_qc` events honoured by the analysis.
+Differences from the mockup: no pause (the button starts and stops the protocol); "Dominant
+axis" is the sensor-frame gyro axis, not pronation-supination or flexion-extension, which
+would need a sensor-to-segment calibration; "Shift vs rest" replaces "Shift with load".
+Simulator fix: noise no longer restarts with every chunk (it showed as periodic spikes).
+Checked offscreen on the simulator only; not yet seen on a Mac display.
+
+## 9. Merge with the nRF52 / free run work (2026-12-15)
+
+The redesign was merged into the branch that added nRF52 receiver support, reconnect, free
+run recording, the channel panel, measured sample rate and the review range selection.
+All of those are kept: the channel panel is a dock opened with **Channels**, free run is a
+mode with its own record button, the traces follow the panel's sensors, signals, axes, time
+span and scale, and live peaks are shown on each trace row (the separate live peak table is
+gone). Epoch summaries use the measured sample rate. 66 tests pass on Python 3.13 and 3.14.

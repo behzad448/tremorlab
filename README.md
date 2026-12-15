@@ -120,22 +120,45 @@ From the WT901 family protocol (confirm against the WT9011DCL-RF datasheet):
 
 ## Running a session
 
-1. `tremorlab gui` (or `--port /dev/cu.wchusbserialXXXX`). Start stream.
+The window has three columns: the protocol and its conditions on the left; the task header,
+epoch strip, channel traces and condition comparison table in the middle; the power spectrum,
+stat tiles, peak frequency by condition and epoch QC on the right.
+
+1. `tremorlab gui` (or `--port /dev/cu.wchusbserialXXXX`). Pick port and baud in the second
+   row, then Start stream. The chips at the top right show how many links are at rate.
 2. Sensor map: assign each detected ID to a site. Default template: L wrist, R wrist,
    L ankle, R ankle, sternum, head; tapping template uses L/R index finger. Saved per patient
    under `sessions/<patient>/sensor_map.json`.
 3. Configure (optional): rate, content mask, accel zeroing, magnetometer calibration. Every
    write is unlock, write, save, then verified by the observed rate.
-4. Choose what to see under **Channels** (sensors, signals, axes, time span; double-click a sensor to
-   show only that one). This changes the display only; `ui_settings.json` in the sessions folder
-   remembers it. **Pause view** freezes the plots while streaming and recording go on.
-5. **Free run...** records without timed tasks until you stop it. Tick the sensors to save; all signals
-   of those sensors are stored, and `raw.bin` always keeps every sensor. Headless:
+4. **Channels** opens a panel to choose what the traces show (sensors, signals, axes, time
+   span, one scale for all; double-click a sensor to show only that one). This changes the
+   display only; `ui_settings.json` in the sessions folder remembers it. **Pause view**
+   freezes the plots while streaming and recording go on. Each row shows the live peak of
+   the last seconds when one stands out.
+5. **Free run** (mode switch at the top), then **Record free run**: records without timed
+   tasks until you stop it. Tick the sensors to save; all signals of those sensors are
+   stored, and `raw.bin` always keeps every sensor. Headless:
    `tremorlab record --patient P001 --protocol free_run`, stop with Ctrl-C.
-6. **Protocol...** records timed tasks: patient pseudonym (no PHI), medication ON/OFF/NA, DBS on/off/NA plus free-text
-   settings, protocol, notes. The protocol panel shows the prompt and countdown; `N` skips to
-   the next task, `M` or `Space` drops a marker.
-7. Review: drag the shaded range to get tremor numbers for that part. Open any session, browse task x sensor traces and PSD, run analysis, write the
+6. **Task protocol**: choose a protocol under PROTOCOL. "+ Add condition" appends a task for
+   this session only. **Start protocol** asks for the patient pseudonym (no PHI), medication
+   ON/OFF/NA, DBS on/off/NA plus free-text settings and notes. The header shows the task,
+   instruction and timer.
+   * Skip (`N`) ends the task now and keeps its data.
+   * Repeat rejects the current run and restarts the task.
+   * Reject epoch rejects the current run and moves on.
+   * `M` or `Space` drops a marker.
+7. Each finished run of a task is an epoch (E1, E2, ...). Click one in the strip to see its
+   spectrum and numbers for the selected channel, then Accept, Reject or Trim it and add a
+   note. Decisions are stored as `epoch_qc` events; rejected epochs and trimmed margins are
+   left out of the analysis. The raw data is never changed.
+8. The comparison table lists, per epoch, peak frequency (only when the tremor criteria in
+   `analysis/constants.py` are met), shift against the first rest epoch, accel and gyro
+   band RMS, tilt range and the gyro axis with the most band power (sensor frame X/Y/Z, not
+   an anatomical axis). Export CSV saves it; Write report runs the full analysis after the
+   recording has stopped.
+9. Review: drag the shaded range to get tremor numbers for that part. Open any session,
+   browse task x sensor traces and PSD, run analysis, write the
    report (`report.html` + `metrics.csv`, PDF via the browser's print dialog or `--pdf` with
    `weasyprint` installed).
 

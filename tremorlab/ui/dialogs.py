@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QDialogButtonBox,
+    QDoubleSpinBox,
     QFormLayout,
     QHBoxLayout,
     QLabel,
@@ -19,6 +20,7 @@ from PySide6.QtWidgets import (
 
 from ..device import protocol as P
 from ..record import protocols
+from ..record.protocols import ANALYSES, Task
 from ..record.session import TEMPLATES, default_map, validate_pseudonym
 
 FREE_RUN = "free_run"
@@ -205,3 +207,79 @@ class ConfigDialog(QDialog):
             if c.isChecked():
                 m |= bit
         return m
+
+
+class ConditionDialog(QDialog):
+    """Add a task to the protocol for this session (the YAML file is not changed)."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Add condition")
+        f = QFormLayout(self)
+        self.name = QLineEdit()
+        self.name.setPlaceholderText("e.g. posture_500g_load")
+        self.prompt = QLineEdit()
+        self.duration = QDoubleSpinBox()
+        self.duration.setRange(2, 600)
+        self.duration.setValue(30)
+        self.duration.setSuffix(" s")
+        self.analysis = QComboBox()
+        self.analysis.addItems(ANALYSES)
+        self.analysis.setCurrentText("tremor_postural")
+        self.side = QComboBox()
+        self.side.addItems(["", "left", "right"])
+        f.addRow("Name", self.name)
+        f.addRow("Instruction", self.prompt)
+        f.addRow("Duration", self.duration)
+        f.addRow("Analysis", self.analysis)
+        f.addRow("Side", self.side)
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        bb.accepted.connect(self._ok)
+        bb.rejected.connect(self.reject)
+        f.addRow(bb)
+
+    def _ok(self):
+        if not self.name.text().strip():
+            QMessageBox.warning(self, "Condition", "Give the condition a name.")
+            return
+        self.accept()
+
+    def task(self) -> Task:
+        name = "_".join(self.name.text().strip().lower().split())
+        return Task(
+            name,
+            self.prompt.text(),
+            self.duration.value(),
+            self.analysis.currentText(),
+            False,
+            self.side.currentText(),
+        )
+
+
+class TrimDialog(QDialog):
+    """Seconds to drop from the start and end of an epoch."""
+
+    def __init__(self, length_s: float, current=None, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Trim epoch")
+        f = QFormLayout(self)
+        f.addRow(QLabel(f"Epoch length {length_s:.1f} s. At least 2.5 s must remain."))
+        self.start = QDoubleSpinBox()
+        self.end = QDoubleSpinBox()
+        for w, v in (
+            (self.start, current[0] if current else 0),
+            (self.end, current[1] if current else 0),
+        ):
+            w.setRange(0, max(0.0, length_s - 2.5))
+            w.setSingleStep(0.5)
+            w.setSuffix(" s")
+            w.setValue(v)
+        f.addRow("Drop from start", self.start)
+        f.addRow("Drop from end", self.end)
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        bb.accepted.connect(self.accept)
+        bb.rejected.connect(self.reject)
+        f.addRow(bb)
+
+    def values(self) -> tuple[float, float]:
+        return self.start.value(), self.end.value()

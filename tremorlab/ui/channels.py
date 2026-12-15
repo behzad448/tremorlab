@@ -25,7 +25,7 @@ from ..analysis.report import SERIES
 SIGNALS = {"acc": "Accel (g)", "gyro": "Gyro (°/s)", "angle": "Angle (°)"}
 # X/Y/Z are roll/pitch/yaw on the angle plot
 AXES = {"x": "X / roll", "y": "Y / pitch", "z": "Z / yaw", "mag": "Magnitude"}
-AXIS_COLORS = {"x": SERIES[0], "y": SERIES[1], "z": SERIES[2], "mag": "#444444"}
+AXIS_COLORS = {"x": SERIES[0], "y": SERIES[1], "z": SERIES[2], "mag": "#9aa7bd"}
 WINDOWS_S = (5, 10, 20, 30)
 SETTINGS_FILE = "ui_settings.json"
 
