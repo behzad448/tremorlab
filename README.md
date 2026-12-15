@@ -217,3 +217,12 @@ make lint     # ruff
 make smoke    # simulator + headless recorder 20 s, six IDs >= 95 Hz, 5 Hz within 0.25 Hz,
               # amplitude within 10%
 ```
+
+## Standalone macOS app (.dmg)
+
+`packaging/build_dmg.sh` builds `dist/TremorLab-<version>-arm64.dmg`: a windowed TremorLab.app
+with Python, Qt and all libraries bundled, so the target Mac needs nothing installed. It makes
+its own `.venv-build` (PyInstaller + PySide6-Essentials only). Requirements on the target Mac:
+Apple Silicon, macOS 14 or later. The app is ad-hoc signed, not notarized, so the first open
+needs right-click → Open (or System Settings → Privacy & Security → Open Anyway). The app keeps
+sessions in `~/Documents/TremorLab/sessions`.
