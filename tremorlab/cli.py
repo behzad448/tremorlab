@@ -136,11 +136,13 @@ def cmd_recover(args):
 
 
 def cmd_import_ipad(args):
+    import zipfile
+
     from .record.ipad import import_ipad
 
     try:
         new = import_ipad(args.source, args.sessions)
-    except ValueError as e:
+    except (ValueError, OSError, zipfile.BadZipFile) as e:
         sys.exit(str(e))
     for out in new:
         print(f"imported: {out}")
