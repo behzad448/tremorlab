@@ -169,6 +169,7 @@ struct IntraopView: View {
                     ) {
                         ForEach(Stage.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
+                    .fixedSize()
                     .accessibilityIdentifier("stage")
                 }
                 HStack(spacing: 10) {
@@ -298,6 +299,7 @@ private struct LiveBar: View {
                 let top = max(base ?? 0, s.rms) * 1.15 + 1
                 HStack(alignment: .firstTextBaseline, spacing: 18) {
                     Text("\(fixed(s.rms)) deg/s").font(.system(size: 34, weight: .bold).monospacedDigit())
+                        .lineLimit(1).minimumScaleFactor(0.6)
                     Text("\(fixed(s.peak.freq)) Hz").font(.title3.monospacedDigit())
                         .foregroundStyle(Palette.muted)
                     Spacer()
@@ -372,7 +374,8 @@ private struct DosePlot: View {
                         RuleMark(x: .value("Amplitude", d.sideEffectThreshold))
                             .foregroundStyle(Palette.red)
                             .annotation(position: .top, alignment: .trailing) {
-                                Text("side effect, \(name(d))").font(.caption).foregroundStyle(Palette.red)
+                                Text(shown.count > 1 ? "side effect, \(d.stim.contacts)" : "side effect")
+                                    .font(.caption).foregroundStyle(Palette.red)
                             }
                     }
                 }

@@ -96,7 +96,9 @@ final class WalkThrough: XCTestCase {
         tap("Stop and save")
         tap("Sessions")
         tap("Report", within: 30)
-        sleep(3)
+        // the web view starts slowly on a busy machine; an empty page fails
+        XCTAssertTrue(app.webViews.staticTexts.firstMatch.waitForExistence(timeout: 60))
+        sleep(2)
         try shot("7-report")
         tap("Done")
         tap("Share data")

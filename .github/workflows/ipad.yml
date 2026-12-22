@@ -32,6 +32,7 @@ jobs:
         run: |
           xcodebuild -version
           id=$(xcrun simctl list devices available | grep -m1 'iPad.*11-inch' | grep -oE '[0-9A-F-]{36}')
+          echo "SIMULATOR=$id" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/shots"
           TEST_RUNNER_SHOTS="$RUNNER_TEMP/shots" xcodebuild test -project TremorLab.xcodeproj \
             -scheme TremorLab -destination "id=$id" -derivedDataPath DerivedData \
@@ -41,8 +42,10 @@ jobs:
       - name: Keep the sessions of the simulator
         if: always()
         run: |
-          app=$(xcrun simctl get_app_container booted org.tremorlab.ipad data) &&
-            cp -R "$app/Documents/sessions" "$RUNNER_TEMP/shots/" || true
+          xcrun simctl bootstatus "$SIMULATOR" -b
+          app=$(xcrun simctl get_app_container "$SIMULATOR" org.tremorlab.ipad data)
+          cp -R "$app/Documents/sessions" "$RUNNER_TEMP/shots/"
+          cp "$app"/tmp/*.zip "$RUNNER_TEMP/shots/" || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
