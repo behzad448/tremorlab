@@ -103,7 +103,7 @@ public final class Engine {
     }
 
     /// Any action on the runner goes through here, so that it is saved and evaluated.
-    public func act<R: ProtocolRunner>(_ type: R.Type = ProtocolRunner.self, _ f: (R) -> Void) {
+    public func act<R: ProtocolRunner>(_ type: R.Type, _ f: (R) -> Void) {
         guard let r = recording?.runner as? R else { return }
         r.tick()
         update()
@@ -112,7 +112,7 @@ public final class Engine {
     }
 
     /// Call often: ends tasks whose time is over.
-    public func tick() { act { _ in } }
+    public func tick() { act(ProtocolRunner.self) { _ in } }
 
     @discardableResult
     public func stop() -> URL? {

@@ -17,7 +17,7 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - run: swift test --package-path TremorCore
+      - run: swift test --parallel --package-path TremorCore
 
   device-build:
     runs-on: macos-latest

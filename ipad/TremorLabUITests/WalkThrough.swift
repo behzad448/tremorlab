@@ -16,11 +16,11 @@ final class WalkThrough: XCTestCase {
         app.launch()
     }
 
-    private func tap(_ name: String, wait: Double = 10) {
+    private func tap(_ name: String, within: Double = 10) {
         let b = app.buttons[name].firstMatch
-        XCTAssertTrue(b.waitForExistence(timeout: wait), name)
+        XCTAssertTrue(b.waitForExistence(timeout: within), name)
         let ready = expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: b)
-        wait(for: [ready], timeout: wait)
+        wait(for: [ready], timeout: within)
         b.tap()
     }
 
@@ -95,7 +95,7 @@ final class WalkThrough: XCTestCase {
         tap("Stop session")
         tap("Stop and save")
         tap("Sessions")
-        tap("Report", wait: 30)
+        tap("Report", within: 30)
         sleep(3)
         try shot("7-report")
         tap("Done")

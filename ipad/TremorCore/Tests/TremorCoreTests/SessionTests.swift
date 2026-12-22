@@ -102,9 +102,9 @@ final class SessionTests: XCTestCase {
         use(.tapping)
         try engine.start(ProtocolSpec.named("tapping")!, meta("tapping"))
         run(5)
-        engine.act { $0.rejectCurrent(repeating: true) }
+        engine.act(ProtocolRunner.self) { $0.rejectCurrent(repeating: true) }
         run(6)
-        engine.act { $0.skip() }
+        engine.act(ProtocolRunner.self) { $0.skip() }
         run(15.5)
         XCTAssertEqual(engine.runs.map(\.task.name), ["tapping_right", "tapping_right", "tapping_left"])
         XCTAssertEqual(engine.runs.map(\.rejected), [true, false, false])
@@ -120,7 +120,7 @@ final class SessionTests: XCTestCase {
         use(.pdRest)
         try engine.start(ProtocolSpec.named("free_run")!, meta("default"))
         run(12)
-        engine.act { $0.marker() }
+        engine.act(ProtocolRunner.self) { $0.marker() }
         XCTAssertFalse(engine.runner!.done)
         let r = try TimedResult(StoredSession(dir: engine.stop()!))
         XCTAssertEqual(r.runs[0].metrics[1].tremor!.gyroPeak.freq, 5, accuracy: 0.05)
