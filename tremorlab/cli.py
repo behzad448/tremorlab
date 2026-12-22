@@ -1,5 +1,5 @@
-"""Command line: capture | analyze-capture | record | analyze | redemux | recover | simulate | gui
-| ports."""
+"""Command line: capture | analyze-capture | record | analyze | redemux | recover |
+import-ipad | simulate | gui | ports."""
 
 from __future__ import annotations
 
@@ -135,6 +135,23 @@ def cmd_recover(args):
     print(f"recovered: {out}" if out else "nothing to recover (raw.parquet exists or no parts)")
 
 
+def cmd_import_ipad(args):
+    import zipfile
+
+    from .record.ipad import import_ipad
+
+    try:
+        new = import_ipad(args.source, args.sessions)
+    except (ValueError, OSError, zipfile.BadZipFile) as e:
+        sys.exit(str(e))
+    for out in new:
+        print(f"imported: {out}")
+        if args.analyze:
+            _analyze(out, False, False)
+    if not new:
+        print("nothing new: these sessions are already imported")
+
+
 def cmd_simulate(args):
     from .sim.simulator import serve_pty
 
@@ -223,6 +240,12 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("recover", help="finish a session interrupted by a crash")
     p.add_argument("session")
     p.set_defaults(func=cmd_recover)
+
+    p = sub.add_parser("import-ipad", help="import sessions of the iPad app (folder or zip)")
+    p.add_argument("source")
+    p.add_argument("--sessions", default="sessions")
+    p.add_argument("--analyze", action="store_true", help="also write the reports")
+    p.set_defaults(func=cmd_import_ipad)
 
     p = sub.add_parser("simulate", help="serve a simulated receiver on a pty")
     p.add_argument("--scenario", default="pd_rest_tremor", choices=sorted(SCENARIOS))

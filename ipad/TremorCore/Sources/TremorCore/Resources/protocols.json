@@ -1,0 +1,297 @@
+[
+ {
+  "name": "tremor_battery",
+  "description": "Rest, postural, kinetic and orthostatic tremor plus finger tapping (about 5 min).",
+  "sensor_template": "default",
+  "tasks": [
+   {
+    "name": "rest_seated",
+    "prompt": "Sit with hands resting on thighs, relaxed. Eyes open.",
+    "duration_s": 30.0,
+    "analysis": "tremor_rest",
+    "optional": false,
+    "side": "",
+    "core": false
+   },
+   {
+    "name": "rest_mental_load",
+    "prompt": "Rest as before. Count backwards from 100 by sevens, aloud.",
+    "duration_s": 30.0,
+    "analysis": "tremor_rest",
+    "optional": false,
+    "side": "",
+    "core": false
+   },
+   {
+    "name": "postural_outstretched",
+    "prompt": "Hold both arms straight out in front, palms down, fingers spread.",
+    "duration_s": 30.0,
+    "analysis": "tremor_postural",
+    "optional": false,
+    "side": "",
+    "core": false
+   },
+   {
+    "name": "postural_wingbeat",
+    "prompt": "Elbows out to the side, fingertips pointing at each other under the nose.",
+    "duration_s": 30.0,
+    "analysis": "tremor_postural",
+    "optional": false,
+    "side": "",
+    "core": false
+   },
+   {
+    "name": "kinetic_finger_nose",
+    "prompt": "Touch your nose, then my finger, alternating, at a comfortable pace. Right hand.",
+    "duration_s": 20.0,
+    "analysis": "tremor_kinetic",
+    "optional": false,
+    "side": "right",
+    "core": false
+   },
+   {
+    "name": "kinetic_finger_nose_left",
+    "prompt": "Same with the left hand.",
+    "duration_s": 20.0,
+    "analysis": "tremor_kinetic",
+    "optional": false,
+    "side": "left",
+    "core": false
+   },
+   {
+    "name": "standing",
+    "prompt": "Stand still, feet together, arms at your sides.",
+    "duration_s": 30.0,
+    "analysis": "tremor_orthostatic",
+    "optional": true,
+    "side": "",
+    "core": false
+   },
+   {
+    "name": "tapping_right",
+    "prompt": "Tap right index finger on thumb as big and as fast as possible.",
+    "duration_s": 15.0,
+    "analysis": "brady_tapping",
+    "optional": false,
+    "side": "right",
+    "core": false
+   },
+   {
+    "name": "tapping_left",
+    "prompt": "Same with the left hand.",
+    "duration_s": 15.0,
+    "analysis": "brady_tapping",
+    "optional": false,
+    "side": "left",
+    "core": false
+   }
+  ],
+  "intraop": null
+ },
+ {
+  "name": "tapping",
+  "description": "Finger tapping, both hands (sensors on index fingers).",
+  "sensor_template": "tapping",
+  "tasks": [
+   {
+    "name": "tapping_right",
+    "prompt": "Tap right index finger on thumb as big and as fast as possible.",
+    "duration_s": 15.0,
+    "analysis": "brady_tapping",
+    "optional": false,
+    "side": "right",
+    "core": false
+   },
+   {
+    "name": "tapping_left",
+    "prompt": "Same with the left hand.",
+    "duration_s": 15.0,
+    "analysis": "brady_tapping",
+    "optional": false,
+    "side": "left",
+    "core": false
+   }
+  ],
+  "intraop": null
+ },
+ {
+  "name": "rest_only",
+  "description": "Single 30 s rest tremor task (quick check).",
+  "sensor_template": "default",
+  "tasks": [
+   {
+    "name": "rest_seated",
+    "prompt": "Sit with hands resting on thighs, relaxed.",
+    "duration_s": 30.0,
+    "analysis": "tremor_rest",
+    "optional": false,
+    "side": "",
+    "core": false
+   }
+  ],
+  "intraop": null
+ },
+ {
+  "name": "gait",
+  "description": "Straight walk with turns, then standing.",
+  "sensor_template": "default",
+  "tasks": [
+   {
+    "name": "walk",
+    "prompt": "Walk at your normal pace to the end of the hall, turn, and come back. Repeat.",
+    "duration_s": 60.0,
+    "analysis": "gait",
+    "optional": false,
+    "side": "",
+    "core": false
+   },
+   {
+    "name": "standing",
+    "prompt": "Stand still, feet together, arms at your sides.",
+    "duration_s": 30.0,
+    "analysis": "tremor_orthostatic",
+    "optional": true,
+    "side": "",
+    "core": false
+   }
+  ],
+  "intraop": null
+ },
+ {
+  "name": "free_run",
+  "description": "Open-ended recording without timed tasks. Runs until stopped.",
+  "sensor_template": "default",
+  "tasks": [
+   {
+    "name": "free_run",
+    "prompt": "Free run. Drop markers at points of interest; stop when done.",
+    "duration_s": 0.0,
+    "analysis": "tremor_free",
+    "optional": false,
+    "side": "",
+    "core": false
+   }
+  ],
+  "intraop": null
+ },
+ {
+  "name": "intraop_et",
+  "description": "Intraoperative ET battery. Supine, tested arm free, contralateral to the lead.",
+  "sensor_template": "intraop",
+  "tasks": [
+   {
+    "name": "arms_outstretched",
+    "prompt": "Hold the arm straight out, palm down, fingers spread.",
+    "duration_s": 15.0,
+    "analysis": "tremor_postural",
+    "optional": false,
+    "side": "",
+    "core": true
+   },
+   {
+    "name": "rest",
+    "prompt": "Let the arm rest on the support, fully relaxed.",
+    "duration_s": 15.0,
+    "analysis": "tremor_rest",
+    "optional": false,
+    "side": "",
+    "core": false
+   },
+   {
+    "name": "wing_beating",
+    "prompt": "Elbow out to the side, fingertips in front of the chin.",
+    "duration_s": 15.0,
+    "analysis": "tremor_postural",
+    "optional": false,
+    "side": "",
+    "core": false
+   },
+   {
+    "name": "finger_to_target",
+    "prompt": "Touch the examiner's finger, then your chin, at a comfortable pace.",
+    "duration_s": 15.0,
+    "analysis": "tremor_kinetic",
+    "optional": false,
+    "side": "",
+    "core": false
+   }
+  ],
+  "intraop": {
+   "targets": [
+    "VIM",
+    "PSA",
+    "other"
+   ],
+   "amplitude_step": 0.5,
+   "amplitude_unit": "mA",
+   "pulse_width_us": 60,
+   "frequency_hz": 130,
+   "washout_min_s": 120
+  }
+ },
+ {
+  "name": "intraop_pd",
+  "description": "Intraoperative PD battery. Supine, forearm supported, contralateral to the lead.",
+  "sensor_template": "intraop",
+  "tasks": [
+   {
+    "name": "rest_counting",
+    "prompt": "Arm relaxed on the support. Count backward from 100 aloud.",
+    "duration_s": 20.0,
+    "analysis": "tremor_rest",
+    "optional": false,
+    "side": "",
+    "core": true
+   },
+   {
+    "name": "rest_quiet",
+    "prompt": "Arm relaxed on the support, quiet.",
+    "duration_s": 20.0,
+    "analysis": "tremor_rest",
+    "optional": false,
+    "side": "",
+    "core": false
+   },
+   {
+    "name": "posture",
+    "prompt": "Lift the arm straight out and hold it, palm down.",
+    "duration_s": 30.0,
+    "analysis": "tremor_postural",
+    "optional": false,
+    "side": "",
+    "core": false
+   },
+   {
+    "name": "finger_taps",
+    "prompt": "Tap index finger on thumb, as big and as fast as possible.",
+    "duration_s": 10.0,
+    "analysis": "brady_tapping",
+    "optional": false,
+    "side": "",
+    "core": false
+   },
+   {
+    "name": "hand_open_close",
+    "prompt": "Open and close the hand, as big and as fast as possible.",
+    "duration_s": 10.0,
+    "analysis": "brady_tapping",
+    "optional": false,
+    "side": "",
+    "core": false
+   }
+  ],
+  "intraop": {
+   "targets": [
+    "STN",
+    "GPi",
+    "VIM",
+    "other"
+   ],
+   "amplitude_step": 0.5,
+   "amplitude_unit": "mA",
+   "pulse_width_us": 60,
+   "frequency_hz": 130,
+   "washout_min_s": 120
+  }
+ }
+]
