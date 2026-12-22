@@ -112,7 +112,7 @@ struct RecordView: View {
             }
         } b: {
             let nodes = e.sites.keys.sorted()
-            Traces(nodes: nodes)
+            Traces(nodes: nodes, laneHeight: nodes.count > 4 ? 58 : 76)
             SpectrumView(nodes: nodes)
         }
     }
@@ -153,7 +153,10 @@ private struct RunRow: View {
                     .buttonStyle(Pad(wide: false))
                 }
             }
-            ForEach(run.metrics, id: \.node) { m in
+            // sensors without a measure in this task only show up when data are missing
+            ForEach(
+                run.metrics.filter { $0.tremor != nil || $0.tapping != nil || $0.validPct < 95 }, id: \.node
+            ) { m in
                 HStack {
                     Text(m.site).frame(width: 80, alignment: .leading)
                     Text(summary(m)).monospacedDigit()

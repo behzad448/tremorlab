@@ -13,16 +13,11 @@ defaults:
     working-directory: ipad
 
 jobs:
-  core:
+  build:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - run: swift test --parallel --package-path TremorCore
-
-  device-build:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
       - name: Build for a real iPad (unsigned)
         run: >
           xcodebuild build -quiet -project TremorLab.xcodeproj -scheme TremorLab -configuration Release
@@ -31,10 +26,6 @@ jobs:
   walk-through:
     runs-on: macos-latest
     timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        test: [testIntraoperativeSession, testTimedProtocol]
     steps:
       - uses: actions/checkout@v4
       - name: Run on simulated sensors in an iPad simulator
@@ -44,7 +35,6 @@ jobs:
           mkdir -p "$RUNNER_TEMP/shots"
           TEST_RUNNER_SHOTS="$RUNNER_TEMP/shots" xcodebuild test -project TremorLab.xcodeproj \
             -scheme TremorLab -destination "id=$id" -derivedDataPath DerivedData \
-            -only-testing "TremorLabUITests/WalkThrough/${{ matrix.test }}" \
             -parallel-testing-enabled NO > "$RUNNER_TEMP/shots/log.txt" 2>&1 || code=$?
           grep -E 'error:|warning: .*TremorLab/|Test Case|TEST ' "$RUNNER_TEMP/shots/log.txt" | sort -u | head -80
           exit "${code:-0}"
@@ -56,5 +46,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ${{ matrix.test }}
+          name: walk-through
           path: ${{ runner.temp }}/shots
