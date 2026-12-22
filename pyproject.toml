@@ -1,6 +1,6 @@
 [project]
 name = "tremorlab"
-version = "0.1.0"
+version = "0.2.0"
 description = "Multi-IMU tremor and movement-disorder acquisition and analysis (WitMotion WT9011DCL-RF, macOS)"
 readme = "README.md"
 requires-python = ">=3.11"

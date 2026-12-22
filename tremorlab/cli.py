@@ -72,6 +72,8 @@ def cmd_record(args):
 
     validate_pseudonym(args.patient)
     proto = protocols.get(args.protocol, args.protocol_dir)
+    if proto.intraop is not None:
+        sys.exit(f"{proto.name} is operator-paced; run it from the Intraop screen of the GUI")
     if args.skip_optional:
         proto = proto.without_optional()
     src = _source(args)

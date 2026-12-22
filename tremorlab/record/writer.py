@@ -38,6 +38,13 @@ SCHEMA = pa.schema(
 PARTS_DIR = "parts"
 
 
+def _replace_text(path: Path, text: str) -> None:
+    """Write via a temporary file, so a crash cannot leave a half-written JSON behind."""
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text)
+    tmp.replace(path)
+
+
 def _read_parts(d: Path) -> pa.Table | None:
     parts = sorted((d / PARTS_DIR).glob("part-*.parquet"))
     tables = []
@@ -95,7 +102,16 @@ class SessionWriter:
         self._write_meta()
 
     def _write_meta(self):
-        (self.dir / "meta.json").write_text(self.meta.to_json())
+        _replace_text(self.dir / "meta.json", self.meta.to_json())
+
+    def _write_events(self):
+        _replace_text(self.dir / "events.json", json.dumps(self.events, indent=2))
+
+    def checkpoint(self) -> None:
+        """Bring the files on disk up to date with everything received so far."""
+        self.flush()
+        self._write_meta()
+        self._write_events()
 
     def add(self, samples, task: str) -> None:
         sm = self.meta.sensor_map
@@ -131,14 +147,14 @@ class SessionWriter:
         self.n_parts += 1
         self.n_rows += len(self.rows)
         self.rows.clear()
-        (self.dir / "events.json").write_text(json.dumps(self.events, indent=2))
+        self._write_events()
 
     def close(self, ended: str = "") -> Path:
         self.flush()
         merge_parts(self.dir)
         self.meta.ended = ended
         self._write_meta()
-        (self.dir / "events.json").write_text(json.dumps(self.events, indent=2))
+        self._write_events()
         return self.dir
 
 

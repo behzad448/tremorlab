@@ -24,12 +24,13 @@ class Recording:
         protocol: Protocol,
         clock=time.monotonic,
         hub: StreamHub | None = None,
+        runner: ProtocolRunner | None = None,
     ):
         self.dir = new_session_dir(root, meta.patient)
         meta.started = datetime.now().isoformat(timespec="seconds")
         meta.tasks = [t.__dict__ for t in protocol.tasks]
         self.meta = meta
-        self.runner = ProtocolRunner(protocol, clock)
+        self.runner = runner or ProtocolRunner(protocol, clock)
         meta.t0_ns = time.monotonic_ns()
         self.writer = SessionWriter(self.dir, meta, t0_ns=meta.t0_ns)
         # keep the bytes as received, so the session can be re-demuxed later
@@ -37,12 +38,21 @@ class Recording:
         self.rawlog = RawLog(self.dir) if hub is not None else None
         if hub is not None:
             hub.raw_sinks.append(self.rawlog)
-        self.writer.add_events(self.runner.start())
+        self.log(self.runner.start())
+
+    def log(self, events) -> None:
+        """Store events. Intraoperative sessions save them at once: a trial's stimulation
+        settings must survive a crash that comes seconds later."""
+        if not events:
+            return
+        self.writer.add_events(events)
+        if self.meta.intraop is not None:
+            self.meta.tasks = [dict(t.__dict__) for t in self.runner.protocol.tasks]
+            self.writer.checkpoint()
 
     def pump(self, samples) -> list:
         ev = self.runner.tick()
-        if ev:
-            self.writer.add_events(ev)
+        self.log(ev)
         if samples:
             self.writer.add(samples, self.runner.task_name())
         if self.rawlog is not None:

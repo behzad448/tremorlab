@@ -40,6 +40,7 @@ class FrameEncoder:
         self.fault = S.FAULTS.get(scenario)
         self.rng = np.random.default_rng(seed + 12345)
         self.k = 0  # next sample index
+        self.gain = 1.0  # tremor on the treated side, intraop scenarios only
         self.noise = {n: np.random.default_rng(seed * 100 + n) for n in self.nodes}
 
     def encode(self, k0: int, k1: int) -> bytes:
@@ -47,7 +48,8 @@ class FrameEncoder:
             return b""
         t = np.arange(k0, k1) / self.rate
         per_node = {
-            n: S.generate(self.scenario, n, t, self.seed, self.noise[n]) for n in self.nodes
+            n: S.generate(self.scenario, n, t, self.seed, self.noise[n], self.gain)
+            for n in self.nodes
         }
         out = bytearray()
         for i in range(k1 - k0):
@@ -102,6 +104,10 @@ class SimSource(ByteSource):
 
     def write(self, data: bytes) -> None:
         self.written.append(data)
+
+    def set_stim(self, stage: str, amplitude: float) -> None:
+        """Let the planted tremor follow the logged settings (intraop scenarios)."""
+        self.enc.gain = S.intraop_gain(stage, amplitude)
 
     def _run(self):
         t0 = time.monotonic()

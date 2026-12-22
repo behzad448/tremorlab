@@ -1,0 +1,31 @@
+# Intraoperative battery, essential tremor (VIM / posterior subthalamic area).
+# Operator-paced: tasks are run in any order from the Intraop screen, not on a clock.
+# Durations are engineering defaults, not published values.
+name: intraop_et
+description: Intraoperative ET battery. Supine, tested arm free, contralateral to the lead.
+sensor_template: intraop
+intraop:
+  targets: [VIM, PSA, other]
+  amplitude_step: 0.5
+  amplitude_unit: mA
+  pulse_width_us: 60
+  frequency_hz: 130
+  washout_min_s: 120
+tasks:
+  - name: arms_outstretched
+    prompt: Hold the arm straight out, palm down, fingers spread.
+    duration_s: 15
+    analysis: tremor_postural
+    core: true
+  - name: rest
+    prompt: Let the arm rest on the support, fully relaxed.
+    duration_s: 15
+    analysis: tremor_rest
+  - name: wing_beating
+    prompt: Elbow out to the side, fingertips in front of the chin.
+    duration_s: 15
+    analysis: tremor_postural
+  - name: finger_to_target
+    prompt: Touch the examiner's finger, then your chin, at a comfortable pace.
+    duration_s: 15
+    analysis: tremor_kinetic

@@ -109,6 +109,31 @@ def gait(t, node, rng):
     return acc, gyro, angle
 
 
+INTRAOP_SITES = {1: "L hand", 2: "R hand", 3: "L index", 4: "R index"}
+INTRAOP_INSERTION_GAIN = 0.7  # planted insertion effect: 30 % less tremor
+INTRAOP_A50 = 1.5  # planted: half the tremor is left at this amplitude
+
+
+def intraop_gain(stage: str, amplitude: float) -> float:
+    """Planted tremor amplitude, as a fraction of the pre-insertion one (tested right side)."""
+    g = 1.0 if stage == "pre_insertion" else INTRAOP_INSERTION_GAIN
+    return g / (1.0 + (amplitude / INTRAOP_A50) ** 3)
+
+
+def _intraop(freq, dps):
+    def f(t, node, rng, gain=1.0):
+        acc, gyro, angle = _base(t, rng, node)
+        if node in (1, 2, 3, 4):
+            # the right side is treated; the left keeps a weaker tremor as a control
+            a = gain if node in (2, 4) else 0.4
+            a *= 1.3 if node in (3, 4) else 1.0
+            gyro[:, 0] += _tone(t, freq, dps * a)
+            acc[:, 1] += _tone(t, freq, dps * a / 600.0, np.pi / 2)
+        return acc, gyro, angle
+
+    return f
+
+
 SCENARIOS = {
     "quiet": quiet,
     "pd_rest_tremor": pd_rest_tremor,
@@ -118,14 +143,19 @@ SCENARIOS = {
     "gait": gait,
     "dropped_frames": pd_rest_tremor,
     "bad_checksums": pd_rest_tremor,
+    "intraop_et": _intraop(6.5, 60.0),
+    "intraop_pd": _intraop(4.8, 80.0),
 }
 
 FAULTS = {"dropped_frames": ("drop", 0.05), "bad_checksums": ("corrupt", 0.02)}
 
 
-def generate(name: str, node: int, t: np.ndarray, seed: int = 0, rng=None):
-    """``rng``: pass a persistent generator when producing a stream in small chunks, so the
+def generate(name: str, node: int, t: np.ndarray, seed: int = 0, rng=None, gain: float = 1.0):
+    """``gain``: tremor on the treated side, intraop scenarios only.
+
+    ``rng``: pass a persistent generator when producing a stream in small chunks, so the
     noise does not restart with every chunk."""
     if rng is None:
         rng = np.random.default_rng(seed * 100 + node)
-    return SCENARIOS[name](np.asarray(t, float), node, rng)
+    kw = {"gain": gain} if name.startswith("intraop") else {}
+    return SCENARIOS[name](np.asarray(t, float), node, rng, **kw)

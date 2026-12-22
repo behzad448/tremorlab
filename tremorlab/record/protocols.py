@@ -28,6 +28,7 @@ class Task:
     analysis: str = "none"
     optional: bool = False
     side: str = ""  # "left" | "right" | "": limb under test, where the task has one
+    core: bool = False  # intraop batteries: the task repeated at every stimulation step
 
     @property
     def open_ended(self) -> bool:
@@ -40,6 +41,11 @@ class Protocol:
     description: str = ""
     sensor_template: str = "default"
     tasks: list[Task] = field(default_factory=list)
+    intraop: dict | None = None  # settings of an operator-paced intraoperative battery
+
+    @property
+    def core_task(self) -> Task:
+        return next((t for t in self.tasks if t.core), self.tasks[0])
 
     @property
     def total_s(self) -> float:
@@ -51,6 +57,7 @@ class Protocol:
             self.description,
             self.sensor_template,
             [t for t in self.tasks if not t.optional],
+            self.intraop,
         )
 
 
@@ -71,11 +78,17 @@ def parse(d: dict) -> Protocol:
                 a,
                 bool(t.get("optional", False)),
                 side,
+                bool(t.get("core", False)),
             )
         )
     if not tasks:
         raise ValueError("protocol has no tasks")
-    return Protocol(d["name"], d.get("description", ""), d.get("sensor_template", "default"), tasks)
+    intraop = d.get("intraop")
+    if intraop is not None and any(t.open_ended for t in tasks):
+        raise ValueError("intraoperative tasks need a duration")
+    return Protocol(
+        d["name"], d.get("description", ""), d.get("sensor_template", "default"), tasks, intraop
+    )
 
 
 def load(path: Path | str) -> Protocol:
@@ -87,6 +100,23 @@ def available(extra_dir: Path | str | None = None) -> dict[str, Path]:
     if extra_dir:
         out.update({p.stem: p for p in sorted(Path(extra_dir).glob("*.yaml"))})
     return out
+
+
+def is_intraop(path: Path | str) -> bool:
+    try:
+        return bool((yaml.safe_load(Path(path).read_text()) or {}).get("intraop"))
+    except (OSError, yaml.YAMLError, AttributeError):
+        return False  # a broken file is reported when it is loaded
+
+
+def timed(extra_dir: Path | str | None = None) -> list[str]:
+    """Protocols that run on the clock."""
+    return [n for n, p in available(extra_dir).items() if not is_intraop(p)]
+
+
+def intraop(extra_dir: Path | str | None = None) -> list[str]:
+    """Operator-paced intraoperative batteries."""
+    return [n for n, p in available(extra_dir).items() if is_intraop(p)]
 
 
 def get(name: str, extra_dir: Path | str | None = None) -> Protocol:

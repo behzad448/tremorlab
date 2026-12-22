@@ -153,7 +153,8 @@ def analyze_session(session_dir: Path | str) -> AnalysisResult:
                 m.update(timecourse_metrics(tc))
                 for k, v in m.items():
                     add(task, kind, sid, k, v)
-                if kind == "tremor_postural":
+                # intraop: the first rest trial is another condition; see analysis.intraop
+                if kind == "tremor_postural" and not meta.get("intraop"):
                     add(
                         task,
                         kind,
@@ -193,7 +194,7 @@ def analyze_session(session_dir: Path | str) -> AnalysisResult:
         elif kind == "brady_tapping":
             prefix = {"left": "L ", "right": "R "}.get(task_side.get(task, ""), "")
             for sid in sids:
-                hand = "index" in sites[sid] or "wrist" in sites[sid]
+                hand = any(k in sites[sid] for k in ("index", "hand", "wrist"))
                 if hand and sites[sid].startswith(prefix):  # only the limb under test
                     for k, v in tapping_metrics(arrays[(task, sid)]["gyro"], fs).items():
                         add(task, kind, sid, k, v)
@@ -245,8 +246,17 @@ def write_outputs(
     csv = out / "metrics.csv"
     res.metrics.to_csv(csv, index=False)
     html = out / "report.html"
-    html.write_text(render_report(res), encoding="utf-8")
     paths = {"metrics": csv, "report": html}
+    if res.meta.get("intraop"):
+        from .intraop import analyze_intraop
+        from .intraop_report import render_intraop
+
+        io_res = analyze_intraop(res.session_dir)
+        paths["trials"] = out / "trials.csv"
+        io_res.trials_csv().to_csv(paths["trials"], index=False)
+        html.write_text(render_intraop(io_res, res), encoding="utf-8")
+    else:
+        html.write_text(render_report(res), encoding="utf-8")
     if pdf:
         try:
             import weasyprint  # type: ignore

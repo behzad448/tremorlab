@@ -46,7 +46,7 @@ class SessionWizard(QDialog):
         self.dbs_settings = QLineEdit()
         self.dbs_settings.setPlaceholderText("contacts, amplitude, pulse width, frequency")
         self.protocol = QComboBox()
-        self.protocol.addItems([p for p in protocols.available(protocol_dir) if p != FREE_RUN])
+        self.protocol.addItems([p for p in protocols.timed(protocol_dir) if p != FREE_RUN])
         if self.protocol.findText("tremor_battery") >= 0:
             self.protocol.setCurrentText("tremor_battery")
         self.skip_optional = QCheckBox("skip optional tasks")

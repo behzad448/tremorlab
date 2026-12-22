@@ -62,7 +62,8 @@ tremorlab analyze sessions/<id>/<timestamp>    # report.html + metrics.csv
 
 Scenarios: `quiet`, `pd_rest_tremor` (5 Hz, R wrist), `et_postural` (7 Hz bilateral),
 `orthostatic` (15 Hz both ankles, coherent), `finger_tapping` (3 Hz with decrement on the right), `gait` (0.9 Hz stride, turns every 20 s),
-`dropped_frames`, `bad_checksums`.
+`dropped_frames`, `bad_checksums`, `intraop_et`, `intraop_pd` (right-arm tremor follows the logged
+amplitude).
 
 ## First milestone: raw capture and frame-structure analysis
 
@@ -179,6 +180,48 @@ Headless: `tremorlab record --patient P001 --protocol tremor_battery`.
 Protocols are YAML (`tremorlab/protocols/*.yaml`); copy one to your own folder and pass
 `--protocol-dir`. Each task carries `analysis: tremor_rest | tremor_postural | tremor_kinetic |
 tremor_orthostatic | brady_tapping | gait`, which selects the metric set.
+
+## Intraoperative DBS testing (ET and PD)
+
+Mode **Intraop DBS** at the top. Trials are started by the operator, one stimulation setting per
+trial. Research use: thresholds are not clinically validated, and the app recommends no contact
+or position. **It does not control or read the stimulator.** Every setting is typed in by hand.
+
+Before a case: give each sensor its own ID (sensors that share an ID are merged into one), and
+clear the 2.4 GHz link and the sensors with biomedical engineering. Neither has been tested in an
+operating room. Use a pseudonym, never a name or record number.
+
+1. Start stream, then **Start intraop session**: battery (`intraop_et` or `intraop_pd`), tested
+   arm, target, and the site of each sensor. Suggested sites are the back of the hand and the
+   index finger of both arms; the other arm serves as control.
+2. Record the core task (arms outstretched for ET, rest while counting for PD) before insertion,
+   then again after MER or with the lead in and stimulation off.
+3. At each step enter what was set on the stimulator, then run the core task again. Track,
+   depth or contact changes log stimulation as off.
+
+| Key | Action |
+|---|---|
+| Space | start or stop the selected task |
+| Up / Down | amplitude one step up or down (0.5 mA by default) |
+| B | core task with stimulation off |
+| W | stimulation switched off, start the washout timer |
+| E | side effect at the current settings |
+| X | reject the last trial, or restore it |
+
+Tremor is 3-12 Hz gyro RMS at the hand sensor (index finger or wrist if there is none).
+
+* **Stimulation effect**: against the latest stim-off trial of the same task, track and depth,
+  after insertion and after full washout (120 s by default).
+* **Insertion effect**: first stim-off trial after insertion against the last one before it.
+* No percentage is given without a usable reference, without tremor in the reference, or with
+  more than 20% of the data missing. The status column says why.
+* The report lists, per contact configuration, the lowest tested amplitude with 50% and 75%
+  reduction, the side-effect threshold and the difference. Transient paresthesia is not counted
+  as limiting.
+
+`trials.csv` has one row per trial and sensor. Settings are saved at every change, so they survive
+a crash. Batteries are YAML files with an `intraop:` block; copy one to change tasks, durations,
+step or washout. Try it without hardware: `tremorlab gui --simulate intraop_pd` (right arm).
 
 ## Analysis
 

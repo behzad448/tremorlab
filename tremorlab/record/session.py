@@ -17,6 +17,7 @@ from .. import __version__
 TEMPLATES = {
     "default": ["L wrist", "R wrist", "L ankle", "R ankle", "sternum", "head"],
     "tapping": ["L index", "R index", "L ankle", "R ankle", "sternum", "head"],
+    "intraop": ["L hand", "R hand", "L index", "R index", "unused", "unused"],
 }
 
 _PSEUDO = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
@@ -47,6 +48,8 @@ class SessionMeta:
     tasks: list[dict] = field(default_factory=list)
     # sensor IDs written to raw.parquet; None = all. raw.bin always keeps every sensor.
     recorded_nodes: list[int] | None = None
+    # intraoperative sessions only: battery, tested side, target and battery settings
+    intraop: dict | None = None
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), indent=2)
@@ -89,3 +92,14 @@ def list_sessions(root: Path | str) -> list[Path]:
     if not root.exists():
         return []
     return sorted(p.parent for p in root.glob("*/*/meta.json"))
+
+
+def intraop_config(battery, side: str, target: str) -> dict:
+    """What the analysis of an intraoperative session needs to know, for ``SessionMeta``."""
+    return {
+        "side": side,
+        "target": target,
+        "washout_min_s": float(battery.intraop.get("washout_min_s", 120)),
+        "core_task": battery.core_task.name,
+        "tasks": [{"name": t.name, "analysis": t.analysis} for t in battery.tasks],
+    }
