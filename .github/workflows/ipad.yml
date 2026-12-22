@@ -1,0 +1,40 @@
+name: iPad app
+
+on:
+  pull_request:
+    paths: ["ipad/**", ".github/workflows/ipad.yml"]
+
+jobs:
+  ipad:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ipad
+    steps:
+      - uses: actions/checkout@v4
+      - run: xcodebuild -version && xcrun simctl list devices available | grep iPad
+      - name: Core tests
+        run: swift test --package-path TremorCore
+      - name: Build for a real iPad (unsigned)
+        run: >
+          xcodebuild build -quiet -project TremorLab.xcodeproj -scheme TremorLab -configuration Release
+          -destination 'generic/platform=iOS' -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO
+      - name: Walk through the app on an iPad simulator
+        run: |
+          id=$(xcrun simctl list devices available | grep -m1 'iPad.*11-inch' | grep -oE '[0-9A-F-]{36}')
+          mkdir -p "$RUNNER_TEMP/shots"
+          TEST_RUNNER_SHOTS="$RUNNER_TEMP/shots" xcodebuild test -project TremorLab.xcodeproj \
+            -scheme TremorLab -destination "id=$id" -derivedDataPath DerivedData \
+            -parallel-testing-enabled NO | grep -vE '^(    |$)' | tail -150
+          exit "${PIPESTATUS[0]}"
+      - name: Keep the sessions of the simulator
+        if: always()
+        run: |
+          app=$(xcrun simctl get_app_container booted org.tremorlab.ipad data) &&
+            cp -R "$app/Documents/sessions" "$RUNNER_TEMP/shots/" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ipad-walk-through
+          path: ${{ runner.temp }}/shots

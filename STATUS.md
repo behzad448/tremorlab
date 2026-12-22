@@ -100,3 +100,12 @@ intraoperative report and `trials.csv`. See the README section.
 Checked on the simulator only: planted reductions are recovered within 5 percentage points for
 both batteries. Not checked: real sensors, the operating room, 2.4 GHz coexistence.
 Task durations, the 120 s washout and the movement flag are engineering defaults.
+
+## 11. iPad app (2026-12-22, ipad-0.1.0)
+
+- Native app in `ipad/`: Bluetooth sensors (WT9011DCL-BT50), timed protocols, free run,
+  intraoperative DBS mode, reports, simulator. `tremorlab import-ipad` reads its sessions.
+- The Swift analysis is tested against reference values from the Python version
+  (relative tolerance 1e-6).
+- Not verified: real BT50 sensors, a real iPad, the number of sensors an iPad streams at 100 Hz,
+  recording with the screen locked.

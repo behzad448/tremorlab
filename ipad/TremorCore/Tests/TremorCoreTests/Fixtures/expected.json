@@ -1,0 +1,1557 @@
+{
+ "constants": {
+  "ACC_HP_HZ": [
+   0.5
+  ],
+  "BAND_HI_HZ": [
+   20.0
+  ],
+  "BAND_LO_HZ": [
+   1.0
+  ],
+  "COURSE_MIN_VALID": [
+   0.8
+  ],
+  "COURSE_STEP_S": [
+   1.0
+  ],
+  "COURSE_WINDOW_S": [
+   3.0
+  ],
+  "DYSK_BAND": [
+   1.0,
+   3.0
+  ],
+  "DYSK_WINDOW_S": [
+   5.0
+  ],
+  "FILTER_ORDER": [
+   4.0
+  ],
+  "FS": [
+   100.0
+  ],
+  "GAP_FACTOR": [
+   3.0
+  ],
+  "GAP_GUARD_S": [
+   0.1
+  ],
+  "HALT_FACTOR": [
+   2.0
+  ],
+  "INTRAOP_LEAD_IN_S": [
+   1.0
+  ],
+  "INTRAOP_MIN_TRIAL_S": [
+   5.0
+  ],
+  "INTRAOP_MIN_VALID_PCT": [
+   80.0
+  ],
+  "INTRAOP_MOVE_BAND": [
+   0.5,
+   2.5
+  ],
+  "INTRAOP_MOVE_RMS_DPS": [
+   15.0
+  ],
+  "INTRAOP_REDUCTION_CUTS": [
+   50.0,
+   75.0
+  ],
+  "ORTHO_BAND": [
+   13.0,
+   18.0
+  ],
+  "ORTHO_MIN_COHERENCE": [
+   0.6
+  ],
+  "PEAK_RATIO_HALFWIDTH_HZ": [
+   1.0
+  ],
+  "REEMERGENT_MAX_S": [
+   30.0
+  ],
+  "REEMERGENT_THRESHOLD_FRACTION": [
+   0.5
+  ],
+  "SWING_MIN_DISTANCE_S": [
+   0.6
+  ],
+  "SWING_MIN_DPS": [
+   50.0
+  ],
+  "TAP_LOWPASS_HZ": [
+   10.0
+  ],
+  "TAP_MIN_DISTANCE_S": [
+   0.08
+  ],
+  "TAP_PROMINENCE_FRACTION": [
+   0.3
+  ],
+  "TREMOR_BAND": [
+   3.0,
+   12.0
+  ],
+  "TREMOR_MIN_GYRO_RMS_DPS": [
+   2.0
+  ],
+  "TREMOR_MIN_PEAK_SNR_DB": [
+   10.0
+  ],
+  "TURN_MIN_S": [
+   0.5
+  ],
+  "TURN_RATE_DPS": [
+   45.0
+  ],
+  "WELCH_OVERLAP": [
+   0.5
+  ],
+  "WELCH_SEG_S": [
+   2.0
+  ]
+ },
+ "cases": {
+  "pd_rest": {
+   "rate_hz": 100.0160296231846,
+   "n_gaps": 0,
+   "n": 1999,
+   "tremor": {
+    "gyro_peak_hz": 4.999316990021315,
+    "gyro_peak_half_width_hz": 1.0,
+    "gyro_peak_power_ratio": 0.9991635859196621,
+    "gyro_peak_snr_db": 43.15894963120258,
+    "gyro_band_rms_dps": 42.08716170770896,
+    "tremor_amplitude_pp_deg": 3.7896935183171285,
+    "log_gyro_band_rms": 1.6241496385956526,
+    "acc_peak_hz": 4.99968054231952,
+    "acc_band_rms_g": 0.07035156333090523,
+    "log_acc_band_rms": -1.1527262473629696,
+    "tremor_stability_index_hz": 0.01630953713378686,
+    "spectral_entropy": 0.23940544183880214,
+    "dyskinesia_band_fraction": 0.00019346445116947717,
+    "dyskinesia_entropy": 0.23924120464043752,
+    "tremor_present": 1.0,
+    "valid_data_pct": 100.0,
+    "tremor_time_pct": 100.0,
+    "tremor_rms_p90_dps": 42.25274132260753,
+    "tremor_freq_sd_hz": 0.001799703436378779
+   },
+   "psd": [
+    0.10748561323736357,
+    0.1394031706545482,
+    0.13852341378075234,
+    0.1210547947876187,
+    0.1530939471121761,
+    0.1335823346290981,
+    0.1571188053096505,
+    593.6628886989574,
+    2364.4619950095102,
+    589.1846413945369,
+    0.1142450454267959,
+    0.0772991337534631,
+    0.11835094466609415,
+    0.08171786952284588,
+    0.1211676902918513,
+    0.1444580149299545,
+    0.10190497938140283,
+    0.07734990876183802,
+    0.10197368498657058,
+    0.08372260161229397,
+    0.1172155576616204,
+    0.12360758816042465,
+    0.0879903220891035,
+    0.09146231083899026,
+    0.08673862813844549,
+    0.06315772994359806,
+    0.07189611359091765,
+    0.059814323007849855,
+    0.08977601069560427
+   ],
+   "tapping": {
+    "tap_count": 100.0,
+    "tap_freq_hz": 5.0,
+    "amp_mean_deg": 3.7741447931186842,
+    "decrement_slope_pct": 0.009641307714356824,
+    "amp_last_first_ratio": 1.0077509013874475,
+    "interval_cv": 1.3877787807814457e-16,
+    "halts": 0.0,
+    "peak_vel_dps": 59.34519572788898
+   },
+   "trial_rest": {
+    "quality": "ok",
+    "duration_s": 19.99,
+    "gyro_rms_dps": 42.071843096586456,
+    "acc_rms_g": 0.07037125032454238,
+    "peak_hz": 4.999384975506315,
+    "tremor_present": true,
+    "tremor_time_pct": 100.0,
+    "valid_data_pct": 100.0,
+    "movement": false
+   },
+   "movement_rms_dps": 0.5752651147052709
+  },
+  "et_gap": {
+   "rate_hz": 99.98782103232539,
+   "n_gaps": 1,
+   "n": 2000,
+   "tremor": {
+    "gyro_peak_hz": 6.999497821587554,
+    "gyro_peak_half_width_hz": 1.0,
+    "gyro_peak_power_ratio": 0.9985703082930534,
+    "gyro_peak_snr_db": 40.719708539884174,
+    "gyro_band_rms_dps": 27.998341378159996,
+    "tremor_amplitude_pp_deg": 1.8006551477414994,
+    "log_gyro_band_rms": 1.447132304497632,
+    "acc_peak_hz": 6.999076485748119,
+    "acc_band_rms_g": 0.05592580568407449,
+    "log_acc_band_rms": -1.252387750608583,
+    "tremor_stability_index_hz": 0.019460980958409417,
+    "spectral_entropy": 0.24098796642133372,
+    "dyskinesia_band_fraction": 0.009077643737539678,
+    "dyskinesia_entropy": 0.2805732516535788,
+    "tremor_present": 1.0,
+    "valid_data_pct": 92.4,
+    "tremor_time_pct": 100.0,
+    "tremor_rms_p90_dps": 28.110909157815218,
+    "tremor_freq_sd_hz": 0.0022598187450149796
+   },
+   "psd": [
+    0.022402362137022055,
+    0.04652549816924626,
+    0.08265751167411818,
+    0.1370862508769023,
+    0.09183451284427295,
+    0.11042870045651526,
+    0.1359294968605841,
+    0.06145038218665898,
+    0.1267283023605191,
+    0.09207357442704622,
+    0.07409593759387642,
+    262.882948967613,
+    1047.1651366171143,
+    261.42438344214554,
+    0.09564580858074323,
+    0.08932157453331088,
+    0.06504434420569984,
+    0.05055200394059387,
+    0.0887246553032149,
+    0.08660611750220175,
+    0.08106113185506268,
+    0.07466619850732867,
+    0.041219884688726546,
+    0.03859216897074496,
+    0.05603648716458012,
+    0.10057074024213199,
+    0.07188540362626147,
+    0.05916396718402909,
+    0.0688864300341652
+   ],
+   "tapping": {
+    "tap_count": 131.0,
+    "tap_freq_hz": 6.54911838790932,
+    "amp_mean_deg": 1.7956972504127353,
+    "decrement_slope_pct": -0.07349192458294328,
+    "amp_last_first_ratio": 0.8772305256171734,
+    "interval_cv": 0.7256410652781558,
+    "halts": 1.0,
+    "peak_vel_dps": 36.418787263915256
+   },
+   "trial_rest": {
+    "quality": "ok",
+    "duration_s": 20.0,
+    "gyro_rms_dps": 27.993051795938158,
+    "acc_rms_g": 0.055927426809639774,
+    "peak_hz": 6.9997971187111885,
+    "tremor_present": true,
+    "tremor_time_pct": 100.0,
+    "valid_data_pct": 92.0,
+    "movement": false
+   },
+   "movement_rms_dps": 0.5047127270672755
+  },
+  "quiet": {
+   "rate_hz": 99.99968582986403,
+   "n_gaps": 0,
+   "n": 1500,
+   "tremor": {
+    "gyro_peak_hz": 10.07617665272605,
+    "gyro_peak_half_width_hz": 15.5,
+    "gyro_peak_power_ratio": 0.13037535189251204,
+    "gyro_peak_snr_db": 0.8821657975233586,
+    "gyro_band_rms_dps": 0.21041936662864716,
+    "tremor_amplitude_pp_deg": null,
+    "log_gyro_band_rms": -0.6769142909779748,
+    "acc_peak_hz": 11.528696789284597,
+    "acc_band_rms_g": 0.002172232315561426,
+    "log_acc_band_rms": -2.663093729741095,
+    "tremor_stability_index_hz": 1.4587535276295924,
+    "spectral_entropy": 0.9840657128744803,
+    "dyskinesia_band_fraction": 0.15614073652068947,
+    "dyskinesia_entropy": 0.9586531252572366,
+    "tremor_present": 0.0,
+    "valid_data_pct": 100.0,
+    "tremor_time_pct": 0.0,
+    "tremor_rms_p90_dps": 0.2179429628240296,
+    "tremor_freq_sd_hz": null
+   },
+   "psd": [
+    0.002002448523466127,
+    0.005663475624920415,
+    0.006512584013027038,
+    0.005977951809595215,
+    0.005172155595215144,
+    0.005795216935992853,
+    0.005369707990903228,
+    0.004983566964579186,
+    0.00570773076552715,
+    0.005730423426947723,
+    0.005679654642737368,
+    0.006097809637678295,
+    0.005557872505067631,
+    0.005138203413217043,
+    0.0045056265466084005,
+    0.005991706108516878,
+    0.004670464981652119,
+    0.005385795708443226,
+    0.006579111531924194,
+    0.005913545814321288,
+    0.004879197980782225,
+    0.004026179696769217,
+    0.0044556932237516346,
+    0.0037206241647920104,
+    0.004800893600768935,
+    0.005571155278304273,
+    0.0043916428853262995,
+    0.004012454265517302,
+    0.004449215582742689
+   ],
+   "tapping": {
+    "tap_count": 87.0,
+    "tap_freq_hz": 5.84636301835486,
+    "amp_mean_deg": 0.009151936488205406,
+    "decrement_slope_pct": 0.20826745536864247,
+    "amp_last_first_ratio": 1.2018034748024733,
+    "interval_cv": 0.40298494689296904,
+    "halts": 5.0,
+    "peak_vel_dps": 0.14632124513802755
+   },
+   "trial_rest": {
+    "quality": "ok",
+    "duration_s": 15.0,
+    "gyro_rms_dps": 0.20882215190710485,
+    "acc_rms_g": 0.0021864906730017356,
+    "peak_hz": null,
+    "tremor_present": false,
+    "tremor_time_pct": 0.0,
+    "valid_data_pct": 100.0,
+    "movement": false
+   },
+   "movement_rms_dps": 0.11915477541361483
+  },
+  "weak": {
+   "rate_hz": 100.00454930514876,
+   "n_gaps": 0,
+   "n": 1999,
+   "tremor": {
+    "gyro_peak_hz": 4.794146631652313,
+    "gyro_peak_half_width_hz": 1.5,
+    "gyro_peak_power_ratio": 0.9915169069675028,
+    "gyro_peak_snr_db": 32.74976088570706,
+    "gyro_band_rms_dps": 3.3845336860424307,
+    "tremor_amplitude_pp_deg": 0.3177990927529417,
+    "log_gyro_band_rms": 0.5294988409593641,
+    "acc_peak_hz": 4.7968640146251715,
+    "acc_band_rms_g": 0.005997528176311688,
+    "log_acc_band_rms": -2.2220277030453435,
+    "tremor_stability_index_hz": 0.021772788450800263,
+    "spectral_entropy": 0.2533571050866093,
+    "dyskinesia_band_fraction": 0.000667333061121744,
+    "dyskinesia_entropy": 0.2433768027801649,
+    "tremor_present": 1.0,
+    "valid_data_pct": 100.0,
+    "tremor_time_pct": 100.0,
+    "tremor_rms_p90_dps": 3.399560801172808,
+    "tremor_freq_sd_hz": 0.0028129006544285544
+   },
+   "psd": [
+    0.003538769069331311,
+    0.0051418135055569004,
+    0.0054329646076413576,
+    0.008200882884022827,
+    0.007462648427223659,
+    0.013503674553818927,
+    0.2193156299174545,
+    9.441225884190738,
+    12.337137442487922,
+    0.7789150891886067,
+    0.015804550966455586,
+    0.006967478546351636,
+    0.006598146748911582,
+    0.005337107730810323,
+    0.005760108033925025,
+    0.005720515149411722,
+    0.006705801446924997,
+    0.006549954972709058,
+    0.004674413331706644,
+    0.005470771913550319,
+    0.00576299150047742,
+    0.006042488497353198,
+    0.006846049210009116,
+    0.006314574980868529,
+    0.006923396785818836,
+    0.005331818810653589,
+    0.0043960143306302725,
+    0.004553388133460151,
+    0.0041212106806414045
+   ],
+   "tapping": {
+    "tap_count": 96.0,
+    "tap_freq_hz": 4.8004042445679636,
+    "amp_mean_deg": 0.31647151601717766,
+    "decrement_slope_pct": 0.012812077882234268,
+    "amp_last_first_ratio": 1.00552274432494,
+    "interval_cv": 0.017965021561021866,
+    "halts": 0.0,
+    "peak_vel_dps": 4.758605691107241
+   },
+   "trial_rest": {
+    "quality": "ok",
+    "duration_s": 19.99,
+    "gyro_rms_dps": 3.383339225968381,
+    "acc_rms_g": 0.006000411023767551,
+    "peak_hz": 4.793943697040811,
+    "tremor_present": true,
+    "tremor_time_pct": 100.0,
+    "valid_data_pct": 100.0,
+    "movement": false
+   },
+   "movement_rms_dps": 0.13106708206611367
+  },
+  "tapping": {
+   "rate_hz": 100.00309501557435,
+   "n_gaps": 0,
+   "n": 1499,
+   "tremor": {
+    "gyro_peak_hz": 2.999793134718976,
+    "gyro_peak_half_width_hz": 1.0,
+    "gyro_peak_power_ratio": 0.9996893406899571,
+    "gyro_peak_snr_db": 47.245596325437084,
+    "gyro_band_rms_dps": 86.43587758579935,
+    "tremor_amplitude_pp_deg": 12.970832886972335,
+    "log_gyro_band_rms": 1.93669404575826,
+    "acc_peak_hz": 2.999663877534504,
+    "acc_band_rms_g": 0.14404403207318858,
+    "log_acc_band_rms": -0.8415047303816482,
+    "tremor_stability_index_hz": 0.027214060955154704,
+    "spectral_entropy": 0.2380057298651525,
+    "dyskinesia_band_fraction": 0.8339920233329361,
+    "dyskinesia_entropy": 0.23809285255877433,
+    "tremor_present": 1.0,
+    "valid_data_pct": 100.0,
+    "tremor_time_pct": 100.0,
+    "tremor_rms_p90_dps": 98.7643095874745,
+    "tremor_freq_sd_hz": 0.001481272757352152
+   },
+   "psd": [
+    1.5574944820216825,
+    0.8498560969459721,
+    1.1142804254092493,
+    10300.490342093375,
+    41074.67452526918,
+    10276.919088847222,
+    0.731680025390019,
+    0.614835797965127,
+    0.7774921744569739,
+    0.5794673448983644,
+    0.5940221012448575,
+    0.7828719500240067,
+    1.1491430254377473,
+    0.8971855014267267,
+    1.0355300588296625,
+    0.7744876524227634,
+    0.7246166962327057,
+    0.8701164429962555,
+    0.8575786078749689,
+    1.005467986386525,
+    0.5597174721042625,
+    0.307141949425638,
+    0.3695138637015639,
+    0.39977016851317054,
+    0.6479941119049254,
+    0.5351730951905646,
+    0.4170862738702173,
+    0.2545766923130696,
+    0.2142510558111644
+   ],
+   "tapping": {
+    "tap_count": 45.0,
+    "tap_freq_hz": 2.99931833674165,
+    "amp_mean_deg": 25.858722758986996,
+    "decrement_slope_pct": -1.0242955672538272,
+    "amp_last_first_ratio": 0.7347605106981699,
+    "interval_cv": 0.01421721446122306,
+    "halts": 0.0,
+    "peak_vel_dps": 242.9415774871753
+   },
+   "trial_rest": {
+    "quality": "ok",
+    "duration_s": 14.99,
+    "gyro_rms_dps": 84.94286770400163,
+    "acc_rms_g": 0.14156957836336073,
+    "peak_hz": 3.0000484467570288,
+    "tremor_present": true,
+    "tremor_time_pct": 100.0,
+    "valid_data_pct": 100.0,
+    "movement": true
+   },
+   "movement_rms_dps": 71.77105562375252
+  },
+  "gait": {
+   "rate_hz": 100.00454930514876,
+   "n_gaps": 0,
+   "n": 1999,
+   "tremor": {
+    "gyro_peak_hz": 4.481400676950572,
+    "gyro_peak_half_width_hz": 1.0,
+    "gyro_peak_power_ratio": 0.0048712806811831225,
+    "gyro_peak_snr_db": 13.269862014162864,
+    "gyro_band_rms_dps": 5.229299590652635,
+    "tremor_amplitude_pp_deg": 0.5252848476318213,
+    "log_gyro_band_rms": 0.7184435236120481,
+    "acc_peak_hz": 4.477503744267972,
+    "acc_band_rms_g": 0.012683177725354699,
+    "log_acc_band_rms": -1.8967719218733354,
+    "tremor_stability_index_hz": 1.1194615045573135,
+    "spectral_entropy": 0.3716464187919303,
+    "dyskinesia_band_fraction": 0.9917972847190818,
+    "dyskinesia_entropy": 0.3569546325182085,
+    "tremor_present": 1.0,
+    "valid_data_pct": 100.0,
+    "tremor_time_pct": 100.0,
+    "tremor_rms_p90_dps": 5.649863917497015,
+    "tremor_freq_sd_hz": 0.7664533382856669
+   },
+   "psd": [
+    607.150684465314,
+    1734.2448598358112,
+    2190.6142658476697,
+    390.9653412869655,
+    205.30255566271137,
+    5.502715382789047,
+    3.9692087272618,
+    12.397637437155124,
+    3.305135371137991,
+    0.14763168754809844,
+    2.273179854849905,
+    3.020801866362957,
+    0.38706370761102143,
+    0.24620467042300648,
+    1.5428022151298417,
+    0.92917652821519,
+    0.5091208211149234,
+    0.40319764059586194,
+    0.5839191656052666,
+    0.5911893446878743,
+    0.664946909345109,
+    0.164051102959895,
+    0.12716088846473667,
+    0.6169768661034759,
+    0.3608963978748162,
+    0.07837406222649251,
+    0.17808900927725213,
+    0.3940450654395849,
+    0.241096306408381
+   ],
+   "tapping": {
+    "tap_count": 18.0,
+    "tap_freq_hz": 0.899947061937533,
+    "amp_mean_deg": 42.62629576865137,
+    "decrement_slope_pct": 0.03042911123768144,
+    "amp_last_first_ratio": 1.005848000263926,
+    "interval_cv": 0.002899537096374624,
+    "halts": 0.0,
+    "peak_vel_dps": 188.0181822616001
+   },
+   "trial_rest": {
+    "quality": "ok",
+    "duration_s": 19.99,
+    "gyro_rms_dps": 5.104379508313011,
+    "acc_rms_g": 0.012397884281423558,
+    "peak_hz": 4.4800557744713805,
+    "tremor_present": true,
+    "tremor_time_pct": 100.0,
+    "valid_data_pct": 100.0,
+    "movement": true
+   },
+   "movement_rms_dps": 89.39344986297552
+  }
+ },
+ "intraop": {
+  "events": [
+   {
+    "kind": "session_start",
+    "t_s": 0.0,
+    "task": "",
+    "label": ""
+   },
+   {
+    "kind": "stage",
+    "t_s": 0.0,
+    "task": "",
+    "label": "pre_insertion"
+   },
+   {
+    "kind": "stim",
+    "t_s": 0.0,
+    "task": "",
+    "label": "central +0.0 mm, off",
+    "data": {
+     "target": "STN",
+     "track": "central",
+     "depth_mm": 0.0,
+     "cathode": "0",
+     "anode": "case",
+     "amplitude": 0.0,
+     "unit": "mA",
+     "pulse_width_us": 60.0,
+     "frequency_hz": 130.0
+    }
+   },
+   {
+    "kind": "task_start",
+    "t_s": 1.0,
+    "task": "T001_rest_counting",
+    "label": "",
+    "data": {
+     "trial": 1,
+     "task": "rest_counting",
+     "side": "right",
+     "stage": "pre_insertion",
+     "stim": {
+      "target": "STN",
+      "track": "central",
+      "depth_mm": 0.0,
+      "cathode": "0",
+      "anode": "case",
+      "amplitude": 0.0,
+      "unit": "mA",
+      "pulse_width_us": 60.0,
+      "frequency_hz": 130.0
+     },
+     "since_off_s": null
+    }
+   },
+   {
+    "kind": "task_end",
+    "t_s": 7.0,
+    "task": "T001_rest_counting",
+    "label": ""
+   },
+   {
+    "kind": "task_start",
+    "t_s": 8.0,
+    "task": "T002_finger_taps",
+    "label": "",
+    "data": {
+     "trial": 2,
+     "task": "finger_taps",
+     "side": "right",
+     "stage": "pre_insertion",
+     "stim": {
+      "target": "STN",
+      "track": "central",
+      "depth_mm": 0.0,
+      "cathode": "0",
+      "anode": "case",
+      "amplitude": 0.0,
+      "unit": "mA",
+      "pulse_width_us": 60.0,
+      "frequency_hz": 130.0
+     },
+     "since_off_s": null
+    }
+   },
+   {
+    "kind": "task_end",
+    "t_s": 14.0,
+    "task": "T002_finger_taps",
+    "label": ""
+   },
+   {
+    "kind": "stage",
+    "t_s": 14.0,
+    "task": "",
+    "label": "post_lead"
+   },
+   {
+    "kind": "task_start",
+    "t_s": 15.0,
+    "task": "T003_rest_counting",
+    "label": "",
+    "data": {
+     "trial": 3,
+     "task": "rest_counting",
+     "side": "right",
+     "stage": "post_lead",
+     "stim": {
+      "target": "STN",
+      "track": "central",
+      "depth_mm": 0.0,
+      "cathode": "0",
+      "anode": "case",
+      "amplitude": 0.0,
+      "unit": "mA",
+      "pulse_width_us": 60.0,
+      "frequency_hz": 130.0
+     },
+     "since_off_s": null
+    }
+   },
+   {
+    "kind": "task_end",
+    "t_s": 21.0,
+    "task": "T003_rest_counting",
+    "label": ""
+   },
+   {
+    "kind": "stim",
+    "t_s": 21.0,
+    "task": "",
+    "label": "central +0.0 mm, 0-/case+, 1 mA",
+    "data": {
+     "target": "STN",
+     "track": "central",
+     "depth_mm": 0.0,
+     "cathode": "0",
+     "anode": "case",
+     "amplitude": 1.0,
+     "unit": "mA",
+     "pulse_width_us": 60.0,
+     "frequency_hz": 130.0
+    }
+   },
+   {
+    "kind": "stage",
+    "t_s": 21.0,
+    "task": "",
+    "label": "stimulation"
+   },
+   {
+    "kind": "task_start",
+    "t_s": 22.0,
+    "task": "T004_rest_counting",
+    "label": "",
+    "data": {
+     "trial": 4,
+     "task": "rest_counting",
+     "side": "right",
+     "stage": "stimulation",
+     "stim": {
+      "target": "STN",
+      "track": "central",
+      "depth_mm": 0.0,
+      "cathode": "0",
+      "anode": "case",
+      "amplitude": 1.0,
+      "unit": "mA",
+      "pulse_width_us": 60.0,
+      "frequency_hz": 130.0
+     },
+     "since_off_s": null
+    }
+   },
+   {
+    "kind": "task_end",
+    "t_s": 28.0,
+    "task": "T004_rest_counting",
+    "label": ""
+   },
+   {
+    "kind": "stim",
+    "t_s": 28.0,
+    "task": "",
+    "label": "central +0.0 mm, 0-/case+, 1.5 mA",
+    "data": {
+     "target": "STN",
+     "track": "central",
+     "depth_mm": 0.0,
+     "cathode": "0",
+     "anode": "case",
+     "amplitude": 1.5,
+     "unit": "mA",
+     "pulse_width_us": 60.0,
+     "frequency_hz": 130.0
+    }
+   },
+   {
+    "kind": "task_start",
+    "t_s": 29.0,
+    "task": "T005_rest_counting",
+    "label": "",
+    "data": {
+     "trial": 5,
+     "task": "rest_counting",
+     "side": "right",
+     "stage": "stimulation",
+     "stim": {
+      "target": "STN",
+      "track": "central",
+      "depth_mm": 0.0,
+      "cathode": "0",
+      "anode": "case",
+      "amplitude": 1.5,
+      "unit": "mA",
+      "pulse_width_us": 60.0,
+      "frequency_hz": 130.0
+     },
+     "since_off_s": null
+    }
+   },
+   {
+    "kind": "task_end",
+    "t_s": 35.0,
+    "task": "T005_rest_counting",
+    "label": ""
+   },
+   {
+    "kind": "stim",
+    "t_s": 35.0,
+    "task": "",
+    "label": "central +0.0 mm, 0-/case+, 2.5 mA",
+    "data": {
+     "target": "STN",
+     "track": "central",
+     "depth_mm": 0.0,
+     "cathode": "0",
+     "anode": "case",
+     "amplitude": 2.5,
+     "unit": "mA",
+     "pulse_width_us": 60.0,
+     "frequency_hz": 130.0
+    }
+   },
+   {
+    "kind": "task_start",
+    "t_s": 36.0,
+    "task": "T006_rest_counting",
+    "label": "",
+    "data": {
+     "trial": 6,
+     "task": "rest_counting",
+     "side": "right",
+     "stage": "stimulation",
+     "stim": {
+      "target": "STN",
+      "track": "central",
+      "depth_mm": 0.0,
+      "cathode": "0",
+      "anode": "case",
+      "amplitude": 2.5,
+      "unit": "mA",
+      "pulse_width_us": 60.0,
+      "frequency_hz": 130.0
+     },
+     "since_off_s": null
+    }
+   },
+   {
+    "kind": "task_end",
+    "t_s": 42.0,
+    "task": "T006_rest_counting",
+    "label": ""
+   },
+   {
+    "kind": "side_effect",
+    "t_s": 42.0,
+    "task": "",
+    "label": "paresthesia",
+    "data": {
+     "id": 1,
+     "effect": "paresthesia",
+     "persistent": false,
+     "note": "",
+     "side": "right",
+     "trial": null,
+     "stim": {
+      "target": "STN",
+      "track": "central",
+      "depth_mm": 0.0,
+      "cathode": "0",
+      "anode": "case",
+      "amplitude": 2.5,
+      "unit": "mA",
+      "pulse_width_us": 60.0,
+      "frequency_hz": 130.0
+     }
+    }
+   },
+   {
+    "kind": "stim",
+    "t_s": 42.0,
+    "task": "",
+    "label": "central +0.0 mm, 0-/case+, 3 mA",
+    "data": {
+     "target": "STN",
+     "track": "central",
+     "depth_mm": 0.0,
+     "cathode": "0",
+     "anode": "case",
+     "amplitude": 3.0,
+     "unit": "mA",
+     "pulse_width_us": 60.0,
+     "frequency_hz": 130.0
+    }
+   },
+   {
+    "kind": "task_start",
+    "t_s": 43.0,
+    "task": "T007_rest_counting",
+    "label": "",
+    "data": {
+     "trial": 7,
+     "task": "rest_counting",
+     "side": "right",
+     "stage": "stimulation",
+     "stim": {
+      "target": "STN",
+      "track": "central",
+      "depth_mm": 0.0,
+      "cathode": "0",
+      "anode": "case",
+      "amplitude": 3.0,
+      "unit": "mA",
+      "pulse_width_us": 60.0,
+      "frequency_hz": 130.0
+     },
+     "since_off_s": null
+    }
+   },
+   {
+    "kind": "task_end",
+    "t_s": 47.0,
+    "task": "T007_rest_counting",
+    "label": ""
+   },
+   {
+    "kind": "side_effect",
+    "t_s": 47.0,
+    "task": "",
+    "label": "dysarthria",
+    "data": {
+     "id": 2,
+     "effect": "dysarthria",
+     "persistent": true,
+     "note": "",
+     "side": "right",
+     "trial": null,
+     "stim": {
+      "target": "STN",
+      "track": "central",
+      "depth_mm": 0.0,
+      "cathode": "0",
+      "anode": "case",
+      "amplitude": 3.0,
+      "unit": "mA",
+      "pulse_width_us": 60.0,
+      "frequency_hz": 130.0
+     }
+    }
+   },
+   {
+    "kind": "side_effect",
+    "t_s": 47.0,
+    "task": "",
+    "label": "ataxia",
+    "data": {
+     "id": 3,
+     "effect": "ataxia",
+     "persistent": false,
+     "note": "",
+     "side": "right",
+     "trial": null,
+     "stim": {
+      "target": "STN",
+      "track": "central",
+      "depth_mm": 0.0,
+      "cathode": "0",
+      "anode": "case",
+      "amplitude": 3.0,
+      "unit": "mA",
+      "pulse_width_us": 60.0,
+      "frequency_hz": 130.0
+     }
+    }
+   },
+   {
+    "kind": "side_effect_void",
+    "t_s": 47.0,
+    "task": "",
+    "label": "",
+    "data": {
+     "id": 3
+    }
+   },
+   {
+    "kind": "stim",
+    "t_s": 47.0,
+    "task": "",
+    "label": "central +0.0 mm, off",
+    "data": {
+     "target": "STN",
+     "track": "central",
+     "depth_mm": 0.0,
+     "cathode": "0",
+     "anode": "case",
+     "amplitude": 0.0,
+     "unit": "mA",
+     "pulse_width_us": 60.0,
+     "frequency_hz": 130.0
+    }
+   },
+   {
+    "kind": "stage",
+    "t_s": 47.0,
+    "task": "",
+    "label": "washout"
+   },
+   {
+    "kind": "task_start",
+    "t_s": 48.0,
+    "task": "T008_rest_counting",
+    "label": "",
+    "data": {
+     "trial": 8,
+     "task": "rest_counting",
+     "side": "right",
+     "stage": "washout",
+     "stim": {
+      "target": "STN",
+      "track": "central",
+      "depth_mm": 0.0,
+      "cathode": "0",
+      "anode": "case",
+      "amplitude": 0.0,
+      "unit": "mA",
+      "pulse_width_us": 60.0,
+      "frequency_hz": 130.0
+     },
+     "since_off_s": 1.0
+    }
+   },
+   {
+    "kind": "task_end",
+    "t_s": 54.0,
+    "task": "T008_rest_counting",
+    "label": ""
+   },
+   {
+    "kind": "task_start",
+    "t_s": 74.0,
+    "task": "T009_rest_counting",
+    "label": "",
+    "data": {
+     "trial": 9,
+     "task": "rest_counting",
+     "side": "right",
+     "stage": "washout",
+     "stim": {
+      "target": "STN",
+      "track": "central",
+      "depth_mm": 0.0,
+      "cathode": "0",
+      "anode": "case",
+      "amplitude": 0.0,
+      "unit": "mA",
+      "pulse_width_us": 60.0,
+      "frequency_hz": 130.0
+     },
+     "since_off_s": 27.0
+    }
+   },
+   {
+    "kind": "task_end",
+    "t_s": 80.0,
+    "task": "T009_rest_counting",
+    "label": ""
+   },
+   {
+    "kind": "stim",
+    "t_s": 80.0,
+    "task": "",
+    "label": "central +0.0 mm, off",
+    "data": {
+     "target": "STN",
+     "track": "central",
+     "depth_mm": 0.0,
+     "cathode": "1",
+     "anode": "case",
+     "amplitude": 0.0,
+     "unit": "mA",
+     "pulse_width_us": 60.0,
+     "frequency_hz": 130.0
+    }
+   },
+   {
+    "kind": "stim",
+    "t_s": 80.0,
+    "task": "",
+    "label": "central +0.0 mm, 1-/case+, 2 mA",
+    "data": {
+     "target": "STN",
+     "track": "central",
+     "depth_mm": 0.0,
+     "cathode": "1",
+     "anode": "case",
+     "amplitude": 2.0,
+     "unit": "mA",
+     "pulse_width_us": 60.0,
+     "frequency_hz": 130.0
+    }
+   },
+   {
+    "kind": "stage",
+    "t_s": 80.0,
+    "task": "",
+    "label": "stimulation"
+   },
+   {
+    "kind": "task_start",
+    "t_s": 81.0,
+    "task": "T010_rest_counting",
+    "label": "",
+    "data": {
+     "trial": 10,
+     "task": "rest_counting",
+     "side": "right",
+     "stage": "stimulation",
+     "stim": {
+      "target": "STN",
+      "track": "central",
+      "depth_mm": 0.0,
+      "cathode": "1",
+      "anode": "case",
+      "amplitude": 2.0,
+      "unit": "mA",
+      "pulse_width_us": 60.0,
+      "frequency_hz": 130.0
+     },
+     "since_off_s": 34.0
+    }
+   },
+   {
+    "kind": "task_end",
+    "t_s": 87.0,
+    "task": "T010_rest_counting",
+    "label": ""
+   },
+   {
+    "kind": "epoch_qc",
+    "t_s": 87.0,
+    "task": "T010_rest_counting",
+    "label": "reject",
+    "data": {
+     "epoch_t0": 81.0,
+     "status": "reject",
+     "trim": null,
+     "note": ""
+    }
+   },
+   {
+    "kind": "task_start",
+    "t_s": 88.0,
+    "task": "T011_rest_counting",
+    "label": "",
+    "data": {
+     "trial": 11,
+     "task": "rest_counting",
+     "side": "right",
+     "stage": "stimulation",
+     "stim": {
+      "target": "STN",
+      "track": "central",
+      "depth_mm": 0.0,
+      "cathode": "1",
+      "anode": "case",
+      "amplitude": 2.0,
+      "unit": "mA",
+      "pulse_width_us": 60.0,
+      "frequency_hz": 130.0
+     },
+     "since_off_s": 41.0
+    }
+   },
+   {
+    "kind": "task_end",
+    "t_s": 94.0,
+    "task": "T011_rest_counting",
+    "label": ""
+   },
+   {
+    "kind": "trial_update",
+    "t_s": 94.0,
+    "task": "T011_rest_counting",
+    "label": "",
+    "data": {
+     "trial": 11,
+     "stim": {
+      "amplitude": 2.2
+     }
+    }
+   },
+   {
+    "kind": "trial_update",
+    "t_s": 94.0,
+    "task": "T004_rest_counting",
+    "label": "",
+    "data": {
+     "trial": 4,
+     "score": {
+      "scale": "MDS-UPDRS",
+      "item": "3.17",
+      "value": 2.0
+     }
+    }
+   }
+  ],
+  "tasks": [
+   {
+    "name": "T001_rest_counting",
+    "prompt": "Arm relaxed on the support. Count backward from 100 aloud.",
+    "duration_s": 20.0,
+    "analysis": "tremor_rest",
+    "optional": false,
+    "side": "right",
+    "core": true
+   },
+   {
+    "name": "T002_finger_taps",
+    "prompt": "Tap index finger on thumb, as big and as fast as possible.",
+    "duration_s": 10.0,
+    "analysis": "brady_tapping",
+    "optional": false,
+    "side": "right",
+    "core": false
+   },
+   {
+    "name": "T003_rest_counting",
+    "prompt": "Arm relaxed on the support. Count backward from 100 aloud.",
+    "duration_s": 20.0,
+    "analysis": "tremor_rest",
+    "optional": false,
+    "side": "right",
+    "core": true
+   },
+   {
+    "name": "T004_rest_counting",
+    "prompt": "Arm relaxed on the support. Count backward from 100 aloud.",
+    "duration_s": 20.0,
+    "analysis": "tremor_rest",
+    "optional": false,
+    "side": "right",
+    "core": true
+   },
+   {
+    "name": "T005_rest_counting",
+    "prompt": "Arm relaxed on the support. Count backward from 100 aloud.",
+    "duration_s": 20.0,
+    "analysis": "tremor_rest",
+    "optional": false,
+    "side": "right",
+    "core": true
+   },
+   {
+    "name": "T006_rest_counting",
+    "prompt": "Arm relaxed on the support. Count backward from 100 aloud.",
+    "duration_s": 20.0,
+    "analysis": "tremor_rest",
+    "optional": false,
+    "side": "right",
+    "core": true
+   },
+   {
+    "name": "T007_rest_counting",
+    "prompt": "Arm relaxed on the support. Count backward from 100 aloud.",
+    "duration_s": 20.0,
+    "analysis": "tremor_rest",
+    "optional": false,
+    "side": "right",
+    "core": true
+   },
+   {
+    "name": "T008_rest_counting",
+    "prompt": "Arm relaxed on the support. Count backward from 100 aloud.",
+    "duration_s": 20.0,
+    "analysis": "tremor_rest",
+    "optional": false,
+    "side": "right",
+    "core": true
+   },
+   {
+    "name": "T009_rest_counting",
+    "prompt": "Arm relaxed on the support. Count backward from 100 aloud.",
+    "duration_s": 20.0,
+    "analysis": "tremor_rest",
+    "optional": false,
+    "side": "right",
+    "core": true
+   },
+   {
+    "name": "T010_rest_counting",
+    "prompt": "Arm relaxed on the support. Count backward from 100 aloud.",
+    "duration_s": 20.0,
+    "analysis": "tremor_rest",
+    "optional": false,
+    "side": "right",
+    "core": true
+   },
+   {
+    "name": "T011_rest_counting",
+    "prompt": "Arm relaxed on the support. Count backward from 100 aloud.",
+    "duration_s": 20.0,
+    "analysis": "tremor_rest",
+    "optional": false,
+    "side": "right",
+    "core": true
+   }
+  ],
+  "trials": [
+   {
+    "trial": 1,
+    "task": "rest_counting",
+    "stage": "pre_insertion",
+    "amplitude": 0.0,
+    "accepted": true,
+    "corrected": false,
+    "status": "before insertion",
+    "ref": null,
+    "reduction_pct": null,
+    "log_ratio": null,
+    "flags": [],
+    "rms": 56.05777284931982
+   },
+   {
+    "trial": 2,
+    "task": "finger_taps",
+    "stage": "pre_insertion",
+    "amplitude": 0.0,
+    "accepted": true,
+    "corrected": false,
+    "status": "see tapping measures",
+    "ref": null,
+    "reduction_pct": null,
+    "log_ratio": null,
+    "flags": [],
+    "rms": null
+   },
+   {
+    "trial": 3,
+    "task": "rest_counting",
+    "stage": "post_lead",
+    "amplitude": 0.0,
+    "accepted": true,
+    "corrected": false,
+    "status": "reference",
+    "ref": null,
+    "reduction_pct": null,
+    "log_ratio": null,
+    "flags": [],
+    "rms": 39.174321589823826
+   },
+   {
+    "trial": 4,
+    "task": "rest_counting",
+    "stage": "stimulation",
+    "amplitude": 1.0,
+    "accepted": true,
+    "corrected": false,
+    "status": "ok",
+    "ref": 3,
+    "reduction_pct": 22.439576817068783,
+    "log_ratio": -0.11035983000191296,
+    "flags": [],
+    "rms": 30.383769604109748
+   },
+   {
+    "trial": 5,
+    "task": "rest_counting",
+    "stage": "stimulation",
+    "amplitude": 1.5,
+    "accepted": true,
+    "corrected": false,
+    "status": "ok",
+    "ref": 3,
+    "reduction_pct": 49.85652944406112,
+    "log_ratio": -0.29978561072219523,
+    "flags": [],
+    "rms": 19.643364411882118
+   },
+   {
+    "trial": 6,
+    "task": "rest_counting",
+    "stage": "stimulation",
+    "amplitude": 2.5,
+    "accepted": true,
+    "corrected": false,
+    "status": "ok",
+    "ref": 3,
+    "reduction_pct": 82.12482333854922,
+    "log_ratio": -0.7477496573470718,
+    "flags": [],
+    "rms": 7.002479190105859
+   },
+   {
+    "trial": 7,
+    "task": "rest_counting",
+    "stage": "stimulation",
+    "amplitude": 3.0,
+    "accepted": true,
+    "corrected": false,
+    "status": "trial too short",
+    "ref": null,
+    "reduction_pct": null,
+    "log_ratio": null,
+    "flags": [],
+    "rms": null
+   },
+   {
+    "trial": 8,
+    "task": "rest_counting",
+    "stage": "washout",
+    "amplitude": 0.0,
+    "accepted": true,
+    "corrected": false,
+    "status": "reference",
+    "ref": null,
+    "reduction_pct": null,
+    "log_ratio": null,
+    "flags": [
+     "washout incomplete"
+    ],
+    "rms": 39.34943646429612
+   },
+   {
+    "trial": 9,
+    "task": "rest_counting",
+    "stage": "washout",
+    "amplitude": 0.0,
+    "accepted": true,
+    "corrected": false,
+    "status": "reference",
+    "ref": null,
+    "reduction_pct": null,
+    "log_ratio": null,
+    "flags": [],
+    "rms": 39.28237406340396
+   },
+   {
+    "trial": 10,
+    "task": "rest_counting",
+    "stage": "stimulation",
+    "amplitude": 2.0,
+    "accepted": false,
+    "corrected": false,
+    "status": "rejected",
+    "ref": null,
+    "reduction_pct": null,
+    "log_ratio": null,
+    "flags": [],
+    "rms": 11.71806943212698
+   },
+   {
+    "trial": 11,
+    "task": "rest_counting",
+    "stage": "stimulation",
+    "amplitude": 2.2,
+    "accepted": true,
+    "corrected": true,
+    "status": "ok",
+    "ref": 9,
+    "reduction_pct": 70.28421683848975,
+    "log_ratio": -0.5270128193939824,
+    "flags": [],
+    "rms": 11.673065097374462
+   }
+  ],
+  "insertion": [
+   {
+    "stage": "post_lead",
+    "task": "rest_counting",
+    "pre_trial": 1,
+    "post_trial": 3,
+    "pre_rms_dps": 56.05777284931982,
+    "post_rms_dps": 39.174321589823826,
+    "reduction_pct": 30.117948682830786,
+    "log_ratio": -0.15563435522528704,
+    "status": "ok"
+   }
+  ],
+  "doses": [
+   {
+    "side": "right",
+    "target": "STN",
+    "track": "central",
+    "depth_mm": 0.0,
+    "cathode": "0",
+    "anode": "case",
+    "unit": "mA",
+    "pulse_width_us": 60.0,
+    "frequency_hz": 130.0,
+    "max_tested": 3.0,
+    "side_effect_threshold": 3.0,
+    "amp_50": 2.5,
+    "held_50": true,
+    "amp_75": 2.5,
+    "held_75": true,
+    "window": 0.5,
+    "curve": [
+     [
+      1.0,
+      22.439576817068783,
+      1
+     ],
+     [
+      1.5,
+      49.85652944406112,
+      1
+     ],
+     [
+      2.5,
+      82.12482333854922,
+      1
+     ]
+    ],
+    "n_effects": 2
+   },
+   {
+    "side": "right",
+    "target": "STN",
+    "track": "central",
+    "depth_mm": 0.0,
+    "cathode": "1",
+    "anode": "case",
+    "unit": "mA",
+    "pulse_width_us": 60.0,
+    "frequency_hz": 130.0,
+    "max_tested": 2.2,
+    "side_effect_threshold": null,
+    "amp_50": 2.2,
+    "held_50": true,
+    "amp_75": null,
+    "held_75": true,
+    "window": null,
+    "curve": [
+     [
+      2.2,
+      70.28421683848975,
+      1
+     ]
+    ],
+    "n_effects": 0
+   }
+  ]
+ }
+}

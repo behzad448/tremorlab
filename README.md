@@ -250,6 +250,11 @@ step or washout. Try it without hardware: `tremorlab gui --simulate intraop_pd` 
 Thresholds live in `tremorlab/analysis/constants.py` as named placeholders. They cite nothing
 on purpose; set them from your own reference data.
 
+## iPad app
+
+[`ipad/`](ipad/README.md) holds a native iPad app for the Bluetooth version of the sensors
+(WT9011DCL-BT50). Its sessions are read with `tremorlab import-ipad <zip or folder> --analyze`.
+
 ## Tests
 
 ```bash
