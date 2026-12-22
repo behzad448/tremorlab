@@ -265,3 +265,26 @@ def test_strong_tremor_is_not_flagged_as_movement(hz):
     assert IO.trial_metrics(rec(tremor + slow), "tremor_rest")["movement"]
     assert IO.movement_rms(rec(slow)) == pytest.approx(40 / np.sqrt(2), rel=0.05)
     assert not IO.trial_metrics(rec(tremor + slow), "tremor_kinetic")["movement"]
+
+
+def test_samples_with_one_timestamp_keep_their_order(tmp_path, monkeypatch):
+    """Samples read in one chunk share a timestamp. Whether pandas' default sort keeps their
+    order depends on the CPU; on Apple Silicon it did not and 6.5 Hz came out as 3.5 Hz."""
+    import pandas as pd
+
+    sort = pd.DataFrame.sort_values
+
+    def worst_case(self, by, *a, kind="quicksort", **kw):
+        df = self if kind == "stable" else self.iloc[::-1]
+        return sort(df, by, *a, kind="stable", **kw)
+
+    c = Case(tmp_path)
+    c.do(c.run.set_stage("post_lead"))
+    c.trial()
+    d = c.rec.close()
+    monkeypatch.setattr(pd.DataFrame, "sort_values", worst_case)
+    r = IO.analyze_intraop(d)
+    assert r.trials[0]["m"]["peak_hz"] == pytest.approx(6.5, abs=0.1)
+    m = analyze_session(d).metrics
+    m = m[(m.site == "R hand") & (m.metric == "gyro_peak_hz")]["value"]
+    assert m.iloc[0] == pytest.approx(6.5, abs=0.1)

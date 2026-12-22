@@ -232,7 +232,7 @@ def sensor_frame(df: pd.DataFrame, sensor_id: int, task: str | None = None) -> p
     m = df["sensor_id"] == sensor_id
     if task is not None:
         m &= df["task"] == task
-    return df.loc[m].sort_values("host_ts_ns")
+    return df.loc[m].sort_values("host_ts_ns", kind="stable")
 
 
 def per_sensor_rate(df: pd.DataFrame) -> dict[int, float]:

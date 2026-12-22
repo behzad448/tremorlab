@@ -592,7 +592,9 @@ class IntraopPanel(QWidget):
         if len(rows) < 20:
             self.metrics[n] = {"quality": "no sensor data"}
             return
-        df = pd.DataFrame(rows, columns=["host_ts_ns", *COLS]).sort_values("host_ts_ns")
+        df = pd.DataFrame(rows, columns=["host_ts_ns", *COLS]).sort_values(
+            "host_ts_ns", kind="stable"
+        )
         df["t_s"] = (df["host_ts_ns"] - df["host_ts_ns"].iloc[0]) / 1e9
         ends = [e.t_s for e in self.runner.events if e.kind == "task_end"]
         self.metrics[n] = IO.trial_metrics(

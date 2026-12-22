@@ -372,7 +372,7 @@ def analyze_intraop(session_dir: Path | str) -> IntraopResult:
         for s, rows in g.groupby("site") if g is not None else ():
             if len(rows) < 20:
                 continue
-            arr = sensor_arrays(rows.sort_values("host_ts_ns"), fs)
+            arr = sensor_arrays(rows.sort_values("host_ts_ns", kind="stable"), fs)
             m = trial_metrics(arr, kind, fs, t["t1"] - t["t0"])
             if s == t["main_site"] and m["quality"] == OK and t["accepted"]:
                 cond = (t["track"], t["depth_mm"], t["cathode"], t["anode"], t["amplitude"])

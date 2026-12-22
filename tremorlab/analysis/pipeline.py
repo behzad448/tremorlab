@@ -118,7 +118,7 @@ def analyze_session(session_dir: Path | str) -> AnalysisResult:
     for (task, sid), g in df.groupby(["task", "sensor_id"]):
         if not task:
             continue
-        g = g.sort_values("host_ts_ns")
+        g = g.sort_values("host_ts_ns", kind="stable")
         if g["t_s"].iloc[-1] - g["t_s"].iloc[0] < MIN_TASK_S:
             continue
         arrays[(task, int(sid))] = sensor_arrays(g, fs)
@@ -214,7 +214,7 @@ def analyze_session(session_dir: Path | str) -> AnalysisResult:
     # data quality over the whole session
     q = []
     for sid, g in df.groupby("sensor_id"):
-        g = g.sort_values("host_ts_ns")
+        g = g.sort_values("host_ts_ns", kind="stable")
         t = g["host_ts_ns"].to_numpy() / 1e9
         dur = t[-1] - t[0] if len(t) > 1 else 0.0
         arr = sensor_arrays(g, fs) if len(g) > 2 else {"n_gaps": 0}
