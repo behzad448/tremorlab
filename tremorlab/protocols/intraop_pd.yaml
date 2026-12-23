@@ -1,0 +1,35 @@
+# Intraoperative battery, Parkinson disease (STN / GPi / VIM).
+# Operator-paced: tasks are run in any order from the Intraop screen, not on a clock.
+# Durations are engineering defaults, not published values.
+name: intraop_pd
+description: Intraoperative PD battery. Supine, forearm supported, contralateral to the lead.
+sensor_template: intraop
+intraop:
+  targets: [STN, GPi, VIM, other]
+  amplitude_step: 0.5
+  amplitude_unit: mA
+  pulse_width_us: 60
+  frequency_hz: 130
+  washout_min_s: 120
+tasks:
+  - name: rest_counting
+    prompt: Arm relaxed on the support. Count backward from 100 aloud.
+    duration_s: 20
+    analysis: tremor_rest
+    core: true
+  - name: rest_quiet
+    prompt: Arm relaxed on the support, quiet.
+    duration_s: 20
+    analysis: tremor_rest
+  - name: posture
+    prompt: Lift the arm straight out and hold it, palm down.
+    duration_s: 30
+    analysis: tremor_postural
+  - name: finger_taps
+    prompt: Tap index finger on thumb, as big and as fast as possible.
+    duration_s: 10
+    analysis: brady_tapping
+  - name: hand_open_close
+    prompt: Open and close the hand, as big and as fast as possible.
+    duration_s: 10
+    analysis: brady_tapping

@@ -91,3 +91,12 @@ All of those are kept: the channel panel is a dock opened with **Channels**, fre
 mode with its own record button, the traces follow the panel's sensors, signals, axes, time
 span and scale, and live peaks are shown on each trace row (the separate live peak table is
 gone). Epoch summaries use the measured sample rate. 66 tests pass on Python 3.13 and 3.14.
+
+## 10. Intraoperative DBS testing (2026-12-22, version 0.2.0)
+
+New mode with ET and PD batteries, operator-paced trials, a stimulation and side-effect log,
+separate insertion and stimulation effects, reduction thresholds per contact configuration, an
+intraoperative report and `trials.csv`. See the README section.
+Checked on the simulator only: planted reductions are recovered within 5 percentage points for
+both batteries. Not checked: real sensors, the operating room, 2.4 GHz coexistence.
+Task durations, the 120 s washout and the movement flag are engineering defaults.

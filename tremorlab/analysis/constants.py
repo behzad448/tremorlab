@@ -37,6 +37,15 @@ ORTHO_MIN_COHERENCE = 0.6
 REEMERGENT_THRESHOLD_FRACTION = 0.5  # of rest-task envelope median
 REEMERGENT_MAX_S = 30.0
 
+# intraoperative trials (placeholders, except where noted)
+INTRAOP_LEAD_IN_S = 1.0  # start of a trial left out of the tremor measures (limb settling)
+INTRAOP_MIN_TRIAL_S = 5.0
+INTRAOP_MIN_VALID_PCT = 80.0
+INTRAOP_MOVE_BAND = (0.5, 2.5)  # voluntary movement
+INTRAOP_MOVE_RMS_DPS = 15.0  # flagged above this in rest and posture trials
+# Cut points used by Hemm et al. 2016, doi:10.3389/fnhum.2016.00577
+INTRAOP_REDUCTION_CUTS = (50.0, 75.0)
+
 # bradykinesia
 TAP_LOWPASS_HZ = 10.0
 TAP_MIN_DISTANCE_S = 0.08

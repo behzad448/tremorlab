@@ -18,7 +18,8 @@ class Event:
     t_s: float  # seconds since session start
     task: str = ""
     label: str = ""
-    data: dict | None = None  # epoch_qc: {"epoch_t0", "status", "trim", "note"}
+    # epoch_qc: {"epoch_t0", "status", "trim", "note"}; intraop events: see record.intraop
+    data: dict | None = None
 
     def as_dict(self):
         d = {
@@ -84,8 +85,8 @@ class ProtocolRunner:
         ev += self._enter(0, 0.0)
         return ev
 
-    def _ev(self, kind, task="", label="", t=None) -> Event:
-        e = Event(kind, self.elapsed() if t is None else t, task, label)
+    def _ev(self, kind, task="", label="", t=None, data=None) -> Event:
+        e = Event(kind, self.elapsed() if t is None else t, task, label, data)
         self.events.append(e)
         return e
 

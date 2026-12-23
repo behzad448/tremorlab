@@ -36,6 +36,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QSizePolicy,
+    QStackedWidget,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -48,11 +49,13 @@ from ..device import config as cfg
 from ..device.demux import make_demux
 from ..device.ports import demux_for_port, list_ports, reopen_after
 from ..record import protocols
+from ..record.intraop import IntraopRunner
 from ..record.recorder import Recording
 from ..record.runner import qc_event
 from ..record.session import (
     SessionMeta,
     default_map,
+    intraop_config,
     list_sessions,
     load_sensor_map,
     save_sensor_map,
@@ -63,6 +66,7 @@ from ..stream.hub import StreamHub
 from . import theme
 from .channels import ChannelPanel, View
 from .dialogs import FREE_RUN
+from .intraop import IntraopDialog, IntraopPanel
 from .tiles import (
     COLUMNS,
     ChannelTraces,
@@ -142,8 +146,8 @@ class MainWindow(QMainWindow):
         self.review = None
         self.last_session: Path | None = None
 
-        av = protocols.available(protocol_dir)
-        first = "tremor_battery" if "tremor_battery" in av else next(iter(av))
+        av = protocols.timed(protocol_dir)
+        first = "tremor_battery" if "tremor_battery" in av else av[0]
         self.protocol = protocols.get(first, protocol_dir)
         self.epochs: list[dict] = []  # one per task run, see _new_epoch
         self.buf: dict[int, tuple[list, list]] = {}  # samples of the running epoch
@@ -156,12 +160,18 @@ class MainWindow(QMainWindow):
         v.setSpacing(8)
         v.addLayout(self._build_top(simulate))
         v.addLayout(self._build_connection(port, simulate))
-        body = QHBoxLayout()
+        page = QWidget()
+        body = QHBoxLayout(page)
+        body.setContentsMargins(0, 0, 0, 0)
         body.setSpacing(10)
         body.addWidget(self._build_left())
         body.addWidget(self._build_center(), 1)
         body.addWidget(self._build_right())
-        v.addLayout(body, 1)
+        self.intraop = IntraopPanel(self)
+        self.pages = QStackedWidget()
+        self.pages.addWidget(page)
+        self.pages.addWidget(self.intraop)
+        v.addWidget(self.pages, 1)
         self.setCentralWidget(root)
         self.channels = ChannelPanel(self.view)
         self.channels.changed.connect(self._view_changed)
@@ -177,9 +187,21 @@ class MainWindow(QMainWindow):
         self.t_drain = QTimer(self, interval=DRAIN_INTERVAL_MS, timeout=self._drain)
         self.t_plot = QTimer(self, interval=PLOT_INTERVAL_MS, timeout=self._plot)
         self.t_psd = QTimer(self, interval=PSD_INTERVAL_MS, timeout=self._live_spectrum)
-        for key in ("M", "Space"):
-            QShortcut(QKeySequence(key), self, activated=self.marker)
+        QShortcut(QKeySequence("M"), self, activated=self.marker)
+        QShortcut(QKeySequence("Space"), self, activated=self._space)
         QShortcut(QKeySequence("N"), self, activated=self.next_task)
+        p = self.intraop
+        self.intraop_keys = [
+            QShortcut(QKeySequence(k), self, activated=lambda s=slot: p.key(s), enabled=False)
+            for k, slot in (
+                (Qt.Key_Up, lambda: p.step(1)),
+                (Qt.Key_Down, lambda: p.step(-1)),
+                (Qt.Key_B, p.baseline),
+                (Qt.Key_W, p.washout),
+                (Qt.Key_E, p.effect_menu),
+                (Qt.Key_X, p.reject_trial),
+            )
+        ]
 
         self._rebuild_conditions()
         self._refresh_all()
@@ -197,12 +219,13 @@ class MainWindow(QMainWindow):
         self.mode_group = QButtonGroup(self)
         self.b_free = button("Free run", name="pill", checkable=True)
         self.b_task = button("Task protocol", name="pill", checkable=True)
+        self.b_intraop = button("Intraop DBS", name="pill", checkable=True)
         self.b_review = button("Review", self.open_review, name="pill")
         self.b_task.setChecked(True)
-        for b in (self.b_free, self.b_task):
+        for b in (self.b_free, self.b_task, self.b_intraop):
             self.mode_group.addButton(b)
             b.clicked.connect(self._mode_changed)
-        for b in (self.b_free, self.b_task, self.b_review):
+        for b in (self.b_free, self.b_task, self.b_intraop, self.b_review):
             h.addWidget(b)
         h.addStretch(1)
         self.chip_imus = label(f"0 / {EXPECTED_NODES} IMUs", "chip")
@@ -264,7 +287,7 @@ class MainWindow(QMainWindow):
         grid = QGridLayout()
         grid.setSpacing(4)
         self.proto_group = QButtonGroup(self)
-        names = [n for n in protocols.available(self.protocol_dir) if n != FREE_RUN]
+        names = [n for n in protocols.timed(self.protocol_dir) if n != FREE_RUN]
         for i, name in enumerate(names):
             b = button(pretty(name), name="pill", checkable=True)
             b.setChecked(name == self.protocol.name)
@@ -477,7 +500,18 @@ class MainWindow(QMainWindow):
         free = self.b_free.isChecked()
         if self.rec:  # the mode is fixed while a recording runs
             was_free = self.protocol.name == FREE_RUN
-            (self.b_free if was_free else self.b_task).setChecked(True)
+            was = self.b_free if was_free else self.b_task
+            (self.b_intraop if self.pages.currentIndex() == 1 else was).setChecked(True)
+            return
+        intraop = self.b_intraop.isChecked()
+        self.pages.setCurrentIndex(int(intraop))
+        for k in self.intraop_keys:
+            k.setEnabled(intraop)
+        if intraop:
+            self.dock.hide()
+        self.b_channels.setEnabled(not intraop)
+        self._update_header()
+        if intraop:
             return
         if free == (self.protocol.name == FREE_RUN):
             return
@@ -561,10 +595,14 @@ class MainWindow(QMainWindow):
             return
         samples = self.hub.feed_many(self.source.drain())
         if self.rec:
-            self._handle_events(self.rec.pump(samples))
+            events = self.rec.pump(samples)
+            if self.rec.meta.intraop is not None:
+                self.intraop.feed(events, samples)
+            else:
+                self._handle_events(events)
             if self.rec.done:
                 self.stop_record()
-            elif not self.rec.runner.current.open_ended:  # a free run can be very long
+            elif self._timed():  # a free run can be very long
                 for s in samples:
                     ts, rows = self.buf.setdefault(s.node, ([], []))
                     ts.append(s.ts_ns)
@@ -631,8 +669,9 @@ class MainWindow(QMainWindow):
         self._sync_nodes()
         now = time.monotonic_ns()
         status = self.hub.status(now)
+        in_or = self._intraop()
         ranges = {}
-        for n in self.traces.rows:
+        for n in () if in_or else self.traces.rows:
             st = self.hub.nodes.get(n)
             if st is None:
                 continue
@@ -650,11 +689,15 @@ class MainWindow(QMainWindow):
         for n, r in ranges.items():
             self.traces.set_ranges(n, r)
         ok = sum(1 for s in status.values() if not s["warn"])
-        set_chip(
-            self.chip_imus,
-            f"{ok} / {EXPECTED_NODES} IMUs",
-            "chipGreen" if ok >= EXPECTED_NODES else "chipRed",
-        )
+        if in_or:
+            self.intraop.set_links(self.chip_imus, status)
+            self.intraop.tick()
+        else:
+            set_chip(
+                self.chip_imus,
+                f"{ok} / {EXPECTED_NODES} IMUs",
+                "chipGreen" if ok >= EXPECTED_NODES else "chipRed",
+            )
         rates = [s["rate_hz"] for s in status.values()]
         med = f"{np.median(rates):.0f}" if rates else "-"
         self.chip_acc.setText(f"ACC {med} Hz")
@@ -897,6 +940,9 @@ class MainWindow(QMainWindow):
     def _live_spectrum(self):
         """Once a second: peak of the last seconds for every shown sensor (row labels), and
         the spectrum of the selected channel while no finished epoch is selected."""
+        if self._intraop():
+            self.intraop.tick_live()
+            return
         if not self.hub or self.paused:
             return
         start = time.monotonic_ns() - int(self.view.window_s * 1e9)
@@ -913,10 +959,16 @@ class MainWindow(QMainWindow):
                 self.spectrum.set_psd(*(res[:2] if res else (None, None)))
                 self.t_peak.set(f"{pk['freq']:.1f}" if there else "-")
 
+    def _intraop(self) -> bool:
+        return self.b_intraop.isChecked()
+
     def _update_header(self):
         recording = self.rec is not None
+        if self._intraop():
+            self.b_protocol.setText("Stop session" if recording else "Start intraop session")
+            return
         free = self.b_free.isChecked()
-        timed = recording and not self.rec.runner.current.open_ended
+        timed = self._timed()
         for b in (self.b_repeat, self.b_skip, self.b_reject):
             b.setEnabled(timed)
         start = "Record free run" if free else "Start protocol"
@@ -1033,10 +1085,54 @@ class MainWindow(QMainWindow):
 
     # ------------------------------------------------------------- recording
     def toggle_record(self):
-        if self.rec:
+        if self._intraop():
+            self.toggle_intraop()
+        elif self.rec:
             self.stop_record()
         else:
             self.start_record(free_run=self.b_free.isChecked())
+
+    def toggle_intraop(self):
+        if self.rec:
+            ask = "Close this intraoperative session? It cannot be continued afterwards."
+            if QMessageBox.question(self, "Intraop", ask) == QMessageBox.Yes:
+                self.stop_record()
+            return
+        rates = {n: s["rate_hz"] for n, s in self.hub.status().items()} if self.hub else {}
+        if not self.source or not rates:
+            QMessageBox.information(self, "Intraop", "Start the stream first: no sensor data yet.")
+            return
+        d = IntraopDialog(rates, self, self.protocol_dir, self.patient)
+        if d.exec():
+            self.begin_intraop(d.values())
+
+    def begin_intraop(self, v: dict):
+        """v: the values of ``IntraopDialog``. The patient's saved sensor map is not touched."""
+        battery = protocols.get(v["battery"], self.protocol_dir)
+        runner = IntraopRunner(battery, v["side"], v["target"])
+        meta = SessionMeta(
+            v["patient"],
+            battery.name,
+            v.get("medication", "NA"),
+            notes=v.get("notes", ""),
+            sensor_map=v["sensor_map"],
+            demux=self.hub.demux.name,
+            port=self.source_label,
+            intraop=intraop_config(battery, v["side"], v["target"]),
+        )
+        self._start_session(meta)
+        self.rec = Recording(self.sessions, meta, runner.protocol, hub=self.hub, runner=runner)
+        self.intraop.start(runner, v["sensor_map"])
+        self._update_header()
+
+    def _start_session(self, meta: SessionMeta):
+        self.patient = meta.patient
+        n_prev = sum(1 for p in list_sessions(self.sessions) if p.parent.name == self.patient)
+        self.chip_subject.setText(f"Subject: {self.patient}")
+        self.chip_session.setText(f"Session {n_prev + 1}")
+        self.epochs = []
+        self.sel_epoch = None
+        self.last_session = None
 
     def start_free_run(self):
         self.b_free.setChecked(True)
@@ -1093,12 +1189,7 @@ class MainWindow(QMainWindow):
             self.source_label,
             recorded_nodes=v.get("recorded_nodes"),
         )
-        n_prev = sum(1 for p in list_sessions(self.sessions) if p.parent.name == self.patient)
-        self.chip_subject.setText(f"Subject: {self.patient}")
-        self.chip_session.setText(f"Session {n_prev + 1}")
-        self.epochs = []
-        self.sel_epoch = None
-        self.last_session = None
+        self._start_session(meta)
         self.protocol_running = proto
         self.rec = Recording(self.sessions, meta, proto, hub=self.hub)
         self._handle_events(self.rec.runner.events)
@@ -1116,7 +1207,15 @@ class MainWindow(QMainWindow):
             self._close_epoch(ends[-1].t_s)  # stopped mid-task: keep what was recorded
         self.rec = None
         self.last_session = path
+        if rec.meta.intraop is not None:
+            self.intraop.stopped()
         self._refresh_all()
+
+    def _space(self):
+        if self._intraop():
+            self.intraop.key(self.intraop.toggle_trial)
+        else:
+            self.marker()
 
     def marker(self):
         if self.rec:
@@ -1125,7 +1224,8 @@ class MainWindow(QMainWindow):
 
     def _timed(self) -> bool:
         """A timed task is running. N, Skip, Repeat and Reject must not end a free run."""
-        return bool(self.rec) and not self.rec.runner.current.open_ended
+        current = self.rec.runner.current if self.rec else None  # None: intraop, between trials
+        return current is not None and self.rec.meta.intraop is None and not current.open_ended
 
     def next_task(self):
         if self._timed():
@@ -1215,7 +1315,7 @@ class MainWindow(QMainWindow):
 
     def write_report(self):
         if self.rec:
-            QMessageBox.information(self, "Report", "Stop the protocol first.")
+            QMessageBox.information(self, "Report", "Stop the recording first.")
             return
         if not self.last_session:
             QMessageBox.information(self, "Report", "Record a session first, or use Review.")
